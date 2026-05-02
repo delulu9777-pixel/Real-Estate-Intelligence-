@@ -1,0 +1,2770 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>India RE Intelligence — Live Map v4</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#0d1117;--sur:#161b22;--sur2:#21262d;--sur3:#30363d;--bdr:#30363d;--tx:#e6edf3;--tx2:#8b949e;--tx3:#6e7681;--grn:#39d353;--yel:#d29922;--red:#f85149;--blu:#58a6ff;--acc:#58a6ff;--purple:#bc8cff;--orange:#f78166}
+html,body{height:100%;background:var(--bg);color:var(--tx);font-family:'Segoe UI',system-ui,sans-serif;font-size:13px;overflow:hidden}
+.wrap{display:flex;flex-direction:column;height:100vh}
+/* TOP BAR */
+.topbar{flex-shrink:0;background:var(--sur);border-bottom:1px solid var(--bdr);padding:8px 16px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;z-index:1001}
+.logo{font-size:15px;font-weight:700}.logo span{color:var(--acc)}
+.bdg{background:var(--sur2);border:1px solid var(--bdr);border-radius:5px;padding:2px 8px;font-size:11px;color:var(--tx2)}
+.ml{margin-left:auto;display:flex;gap:6px}
+.btnx{background:var(--sur2);border:1px solid var(--bdr);border-radius:5px;padding:3px 10px;cursor:pointer;color:var(--tx2);font-size:11px}
+.btnx:hover{border-color:var(--acc);color:var(--tx)}
+/* FILTERS */
+.fbar{flex-shrink:0;background:var(--sur);border-bottom:1px solid var(--bdr);padding:6px 16px;display:flex;gap:5px;flex-wrap:wrap;align-items:center;z-index:1000}
+.fl{font-size:10px;color:var(--tx3);text-transform:uppercase;letter-spacing:0.5px;margin-right:2px}
+.fb{background:var(--sur2);border:1px solid var(--bdr);border-radius:4px;padding:2px 8px;cursor:pointer;color:var(--tx2);font-size:11px;transition:all 0.12s}
+.fb.disabled{opacity:0.35;cursor:not-allowed;pointer-events:none;border-style:dashed}
+.fb.on{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:500}
+.sep{width:1px;height:14px;background:var(--bdr);margin:0 3px}
+/* KPI */
+.krow{flex-shrink:0;display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:7px 12px}
+.kc{background:var(--sur);border:1px solid var(--bdr);border-radius:8px;padding:8px 12px}
+.kl{font-size:10px;color:var(--tx3);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:4px}
+.kv{font-size:18px;font-weight:700;color:var(--tx)}.ks{font-size:10px;color:var(--tx2);margin-top:2px}
+.kv.bl{color:var(--blu)}.kv.gr{color:var(--grn)}
+/* INSIGHT */
+.ins{flex-shrink:0;background:var(--sur);border-left:3px solid var(--acc);border-radius:0 5px 5px 0;padding:6px 10px;margin:0 10px 6px;font-size:11px;color:var(--tx2);line-height:1.5}
+.ins b{color:var(--tx);font-weight:500}
+/* BODY */
+.body{flex:1;display:grid;grid-template-columns:250px 1fr 260px;gap:8px;overflow:hidden;padding:0 8px 8px;min-height:0}
+/* PANELS */
+.panel{background:var(--sur);border:1px solid var(--bdr);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;min-height:0}
+.ph{padding:7px 11px;border-bottom:1px solid var(--bdr);display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.pt{font-size:11px;font-weight:600;color:var(--tx);text-transform:uppercase;letter-spacing:0.5px}
+.psub{font-size:9px;color:var(--tx3)}
+.pb{overflow-y:auto;flex:1}
+/* LB */
+.lbt{width:100%;border-collapse:collapse}
+.lbt th{padding:4px 5px;text-align:left;font-size:9px;color:var(--tx3);text-transform:uppercase;border-bottom:1px solid var(--bdr);cursor:pointer;background:var(--sur);position:sticky;top:0;z-index:1}
+.lbt th:hover{color:var(--tx)}
+.lbt td{padding:4px 5px;border-bottom:1px solid var(--bdr);vertical-align:middle}
+.lbt tr:hover td{background:var(--sur2);cursor:pointer}
+.lbt tr.pr td{background:rgba(88,166,255,0.06)}
+.mn{font-size:10px;font-weight:500;color:var(--tx);max-width:86px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ct{font-size:9px;color:var(--tx3)}
+.rv{font-size:10px;font-family:monospace;color:var(--tx);white-space:nowrap}
+.cb{display:inline-block;padding:1px 4px;border-radius:3px;font-size:9px;font-weight:600}
+.cg{background:rgba(57,211,83,0.15);color:var(--grn)}
+.cy{background:rgba(210,153,34,0.15);color:var(--yel)}
+.cr{background:rgba(248,81,73,0.15);color:var(--red)}
+.pb2{background:none;border:1px solid var(--bdr);border-radius:3px;padding:1px 4px;cursor:pointer;font-size:10px;color:var(--tx3)}
+.pb2:hover,.pb2.on{border-color:var(--acc);color:var(--acc);background:rgba(88,166,255,0.08)}
+/* MAP */
+.map-wrap{background:var(--sur);border:1px solid var(--bdr);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;min-height:0}
+.map-wrap.fullscreen{position:fixed!important;top:0!important;left:0!important;width:100vw!important;height:100vh!important;z-index:9999!important;border-radius:0!important;border:none!important}
+.map-fullscreen-btn{position:absolute;top:8px;right:8px;z-index:1000;background:rgba(22,27,34,0.85);border:1px solid var(--bdr);border-radius:6px;padding:5px 8px;cursor:pointer;color:var(--tx2);font-size:12px;transition:all 0.15s;backdrop-filter:blur(4px)}
+.map-fullscreen-btn:hover{color:var(--tx);border-color:var(--acc)}
+#map{flex:1;min-height:0}
+#map.fullscreen{position:fixed!important;top:0;left:0;width:100vw!important;height:100vh!important;z-index:9999;border-radius:0}
+.fs-btn{position:absolute;top:10px;right:10px;z-index:10000;background:rgba(13,17,23,0.85);border:1px solid #30363d;border-radius:6px;padding:5px 10px;color:#e6edf3;font-size:11px;cursor:pointer;backdrop-filter:blur(4px)}
+.fs-btn:hover{background:rgba(33,38,45,0.95);border-color:#58a6ff}
+.map-foot{flex-shrink:0;background:var(--sur2);border-top:1px solid var(--bdr);padding:6px 10px;display:flex;flex-direction:column;gap:5px}
+.pills{display:flex;gap:3px;flex-wrap:wrap}
+.pill{background:var(--sur3);border:1px solid var(--bdr);border-radius:4px;padding:2px 6px;cursor:pointer;font-size:10px;color:var(--tx3)}
+.pill.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.scrow{display:flex;align-items:center;gap:6px}
+.sc{flex:1;accent-color:var(--acc)}
+.pbtn{background:var(--acc);border:none;border-radius:4px;padding:3px 10px;cursor:pointer;color:#fff;font-size:11px;font-weight:500}
+.map-leg{display:flex;align-items:center;gap:5px;font-size:9px;color:var(--tx3)}
+.lg{flex:1;height:8px;border-radius:4px;background:linear-gradient(to right,#39d353,#d29922,#f85149);margin:0 6px}
+/* RIGHT */
+.rp{display:flex;flex-direction:column;gap:7px;overflow-y:auto;min-height:0}
+.pc{background:var(--sur);border:1px solid var(--bdr);border-radius:10px;padding:9px}
+.pc-h{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:6px}
+.pc-n{font-weight:600;font-size:11px;color:var(--tx);line-height:1.3}
+.pc-c{font-size:9px;color:var(--tx3)}
+.ub{background:none;border:none;cursor:pointer;color:var(--tx3);font-size:12px}.ub:hover{color:var(--red)}
+.pst{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-bottom:6px}
+.psl{font-size:9px;color:var(--tx3);margin-bottom:1px}
+.psv{font-size:11px;font-weight:600;color:var(--tx)}
+.psp{height:22px;display:flex;gap:2px;align-items:flex-end}
+.psb{flex:1;border-radius:1px 1px 0 0;min-height:2px}
+.ep{background:var(--sur);border:1px dashed var(--bdr);border-radius:10px;padding:10px;text-align:center;color:var(--tx3);font-size:10px}
+.bc{background:var(--sur);border:1px solid var(--bdr);border-radius:10px;padding:9px}
+.bt2{font-size:10px;font-weight:600;color:var(--tx);margin-bottom:6px;text-transform:uppercase;letter-spacing:0.5px}
+.bi{background:var(--sur2);border:1px solid var(--bdr);border-radius:5px;padding:4px 7px;color:var(--tx);font-size:12px;width:100%;outline:none;margin-bottom:4px}
+.bi:focus{border-color:var(--acc)}
+.bun{font-size:9px;color:var(--tx3);margin-bottom:5px}
+.br{font-size:10px;color:var(--tx2);padding:5px;background:var(--sur2);border-radius:5px}
+.brr{display:flex;justify-content:space-between;margin-bottom:2px}
+.brl{color:var(--tx3)}.brv{color:var(--grn);font-weight:600;font-family:monospace}
+/* MODAL */
+.mo{position:fixed;inset:0;background:rgba(0,0,0,0.78);z-index:3000;display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity 0.18s}
+.mo.open{opacity:1;pointer-events:all}
+.md{background:var(--sur);border:1px solid var(--bdr);border-radius:12px;width:540px;max-height:85vh;overflow-y:auto;padding:16px}
+.mh{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px}
+.mt{font-size:15px;font-weight:700;color:var(--tx)}
+.ms{font-size:10px;color:var(--tx3);margin-top:2px}
+.mc{background:none;border:none;cursor:pointer;color:var(--tx3);font-size:16px}
+.mst{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-bottom:12px}
+.msb{background:var(--sur2);border-radius:7px;padding:8px 10px}
+.msl{font-size:10px;color:var(--tx3);margin-bottom:3px}
+.msv{font-size:15px;font-weight:700;color:var(--tx)}
+.mcw{position:relative;height:170px;margin-bottom:12px}
+.mta{width:100%;border-collapse:collapse;font-size:11px}
+.mta th{text-align:left;padding:4px 6px;border-bottom:1px solid var(--bdr);color:var(--tx3);font-size:10px}
+.mta td{padding:4px 6px;border-bottom:1px solid var(--bdr);color:var(--tx);font-family:monospace}
+/* Leaflet */
+.leaflet-container{background:#1a2535!important}
+.leaflet-popup-content-wrapper{background:var(--sur2)!important;color:var(--tx)!important;border:1px solid var(--bdr)!important;border-radius:8px!important;box-shadow:0 4px 20px rgba(0,0,0,0.6)!important}
+.leaflet-popup-tip{background:var(--sur2)!important}
+.leaflet-popup-content{margin:10px 14px!important;font-size:12px;line-height:1.6;color:var(--tx)}
+.leaflet-control-zoom a{background:var(--sur2)!important;color:var(--tx)!important;border-color:var(--bdr)!important}
+.leaflet-control-zoom a:hover{background:var(--sur3)!important}
+.leaflet-control-attribution{background:rgba(13,17,23,0.7)!important;color:var(--tx3)!important;font-size:9px!important}
+.leaflet-control-attribution a{color:var(--acc)!important}
+/* TABS */
+.tab-nav{display:flex;gap:2px;padding:0 16px;background:var(--sur);border-bottom:1px solid var(--bdr);flex-shrink:0}
+.tab-btn{padding:7px 14px;font-size:11px;font-weight:500;color:var(--tx2);cursor:pointer;border:none;background:none;border-bottom:2px solid transparent;transition:all 0.15s;white-space:nowrap}
+.tab-btn:hover{color:var(--tx)}
+.tab-btn.tab-active{color:var(--acc);border-bottom:2px solid var(--acc)}
+.tab-btn:hover{color:var(--tx)}
+.tab-btn.active{color:var(--acc);border-bottom-color:var(--acc)}
+.tab-panel{display:none;flex:1;overflow:hidden;flex-direction:column}
+.tab-panel.active{display:flex}
+.intel-wrap{flex:1;overflow:auto;padding:12px 16px;display:flex;flex-direction:column;gap:12px}
+.intel-grid{display:grid;gap:12px}
+.intel-card{background:var(--sur);border:1px solid var(--bdr);border-radius:10px;overflow:hidden}
+.ic-head{padding:9px 14px;border-bottom:1px solid var(--bdr);display:flex;align-items:center;justify-content:space-between;background:var(--sur2)}
+.ic-title{font-size:12px;font-weight:600;color:var(--tx)}
+.ic-sub{font-size:10px;color:var(--tx3)}
+.ic-src{font-size:9px;background:var(--sur3);border-radius:3px;padding:2px 6px;color:var(--tx2)}
+.intel-table{width:100%;border-collapse:collapse;font-size:11px}
+.intel-table th{padding:5px 9px;text-align:left;font-size:9px;color:var(--tx3);text-transform:uppercase;letter-spacing:0.4px;border-bottom:1px solid var(--bdr);background:var(--sur2);position:sticky;top:0;z-index:1}
+.intel-table td{padding:5px 9px;border-bottom:1px solid var(--bdr);color:var(--tx)}
+.intel-table tr:hover td{background:var(--sur2)}
+.intel-table td.mono{font-family:monospace;color:var(--blu)}
+.intel-table td.num{font-family:monospace}
+.badge-kf{background:#1f3a5e;color:#58a6ff;padding:2px 6px;border-radius:3px;font-size:9px;font-weight:600}
+.badge-cl{background:#1f3d2e;color:#39d353;padding:2px 6px;border-radius:3px;font-size:9px;font-weight:600}
+.badge-99{background:#3d2a1f;color:#f78166;padding:2px 6px;border-radius:3px;font-size:9px;font-weight:600}
+.badge-deal{background:#2d2540;color:#bc8cff;padding:2px 6px;border-radius:3px;font-size:9px;font-weight:600}
+.stat-row{display:flex;gap:10px;flex-wrap:wrap;padding:10px 14px;border-bottom:1px solid var(--bdr)}
+.stat-box{background:var(--sur2);border-radius:7px;padding:7px 12px;min-width:100px}
+.stat-label{font-size:9px;color:var(--tx3);text-transform:uppercase;letter-spacing:0.4px;margin-bottom:2px}
+.stat-val{font-size:15px;font-weight:700;color:var(--tx)}
+.stat-val.grn{color:var(--grn)}
+.stat-val.yel{color:var(--yel)}
+.stat-val.red{color:var(--red)}
+.stat-val.blu{color:var(--blu)}
+.stat-val.pur{color:var(--purple)}
+.tbl-wrap{overflow:auto;max-height:400px}
+.city-filter{display:flex;gap:4px;flex-wrap:wrap;padding:8px 14px;border-bottom:1px solid var(--bdr)}
+.cf-btn{background:var(--sur2);border:1px solid var(--bdr);border-radius:4px;padding:2px 7px;cursor:pointer;color:var(--tx2);font-size:10px;transition:all 0.1s}
+.cf-btn.on{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:500}
+.gap-pos{color:var(--grn);font-weight:600}
+.gap-neg{color:var(--red);font-weight:600}
+.gap-neu{color:var(--yel)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="topbar">
+  <div class="logo">India RE <span>Intelligence</span></div>
+  <div class="bdg">KF · Colliers · 99acres · REIT Data</div>
+  <div class="ml" id="map-ctrl-btns">
+    <button class="btnx" onclick="map.setView([22.5,80.5],5)">⌖ Reset</button>
+    <button class="btnx" onclick="window.print()">⬇ PDF</button>
+  </div>
+</div>
+<div class="tab-nav">
+  <button class="tab-btn active" onclick="switchTab('map',this)">🗺 Live Map</button>
+  <button class="tab-btn" onclick="switchTab('office',this)">🏢 Office Intel</button>
+  <button class="tab-btn" onclick="switchTab('warehouse',this)">🏭 Warehouse Intel</button>
+  <button class="tab-btn" onclick="switchTab('deals',this)">💼 Deals & Comps</button>
+</div>
+
+<div class="tab-panel" id="tab-portfolio" style="display:none;flex:1;flex-direction:column;min-height:0"><div style="display:flex;align-items:center;justify-content:center;height:200px;color:#8b949e">Loading...</div></div>
+<div class="tab-panel active" id="tab-map">
+<div class="fbar">
+  <span class="fl">Asset</span>
+  <button class="fb on" data-f="asset" data-v="all" onclick="sf(this,'asset')">All</button>
+  <button class="fb" data-f="asset" data-v="Office" onclick="sf(this,'asset')">Office</button>
+  <button class="fb" data-f="asset" data-v="Residential" onclick="sf(this,'asset')">Residential</button>
+  <button class="fb" data-f="asset" data-v="Warehouse" onclick="sf(this,'asset')">Warehouse</button>
+  <div class="sep"></div>
+  <span class="fl">Type</span>
+  <button class="fb on" data-f="txn" data-v="all" onclick="sf(this,'txn')">All</button>
+  <button class="fb" data-f="txn" data-v="Rent" onclick="sf(this,'txn')">Rental</button>
+  <button class="fb" data-f="txn" data-v="Sale Price" onclick="sf(this,'txn')">Buying</button>
+  <div class="sep"></div>
+  <span class="fl">Source</span>
+  <button class="fb on" data-f="src" data-v="all" onclick="sf(this,'src')">All</button>
+  <button class="fb" data-f="src" data-v="Knight Frank" onclick="sf(this,'src')">Knight Frank</button>
+  <div class="sep"></div>
+  <span class="fl">City</span>
+  <button class="fb on" data-f="city" data-v="all" onclick="sf(this,'city')">All</button>
+  <button class="fb" data-f="city" data-v="Mumbai" onclick="sf(this,'city')">Mumbai</button>
+  <button class="fb" data-f="city" data-v="Delhi NCR" onclick="sf(this,'city')">Delhi NCR</button>
+  <button class="fb" data-f="city" data-v="Bangalore" onclick="sf(this,'city')">Bangalore</button>
+  <button class="fb" data-f="city" data-v="Pune" onclick="sf(this,'city')">Pune</button>
+  <button class="fb" data-f="city" data-v="Hyderabad" onclick="sf(this,'city')">Hyderabad</button>
+  <button class="fb" data-f="city" data-v="Chennai" onclick="sf(this,'city')">Chennai</button>
+  <button class="fb" data-f="city" data-v="Kolkata" onclick="sf(this,'city')">Kolkata</button>
+  <button class="fb" data-f="city" data-v="Ahmedabad" onclick="sf(this,'city')">Ahmedabad</button>
+  <div class="sep"></div>
+  <span class="fl">Map Style</span>
+  <button class="fb on" data-f="tile" data-v="streets" onclick="sf(this,'tile')">Streets</button>
+  <button class="fb" data-f="tile" data-v="satellite" onclick="sf(this,'tile')">Satellite</button>
+  <button class="fb" data-f="tile" data-v="dark" onclick="sf(this,'tile')">Dark</button>
+</div>
+
+<div class="krow">
+  <div class="kc"><div class="kl">Avg Rate</div><div class="kv bl" id="k-avg">—</div><div class="ks" id="k-unit">—</div></div>
+  <div class="kc"><div class="kl">Peak Market</div><div class="kv" id="k-peak">—</div><div class="ks" id="k-peak-s">—</div></div>
+  <div class="kc"><div class="kl">Best CAGR <span style="font-size:9px;color:var(--tx3);font-weight:400">(3yr)</span></div><div class="kv gr" id="k-cagr">—</div><div class="ks" id="k-cagr-s">—</div></div>
+  <div class="kc"><div class="kl">Markets</div><div class="kv" id="k-cnt">—</div><div class="ks" id="k-cnt-s">—</div></div>
+</div>
+
+<div class="ins" id="ins">—</div>
+
+<div class="body">
+  <!-- LEADERBOARD -->
+  <div class="panel">
+    <div class="ph"><span class="pt">CAGR Leaderboard</span><span class="psub">dbl-click → fly to</span></div>
+    <div class="pb">
+      <table class="lbt">
+        <thead><tr>
+          <th onclick="srt('rank')">#</th>
+          <th onclick="srt('market')">Market</th>
+          <th onclick="srt('avg')">Rate</th>
+          <th onclick="srt('cagr')">CAGR <span style="font-size:8px;color:var(--tx3);font-weight:400">(3yr)</span></th>
+          <th></th>
+        </tr></thead>
+        <tbody id="lb"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- MAP -->
+  <div class="map-wrap" id="map-wrap">
+    <button class="map-fullscreen-btn" onclick="toggleMapFullscreen()" id="fs-btn" title="Toggle fullscreen">⛶</button>
+    <div class="ph">
+      <span class="pt">India · Zoom for streets, districts, micro markets</span>
+      <div class="map-leg"><span>Low</span><div class="lg"></div><span>High</span><span style="margin-left:6px;font-size:9px" id="lr">—</span></div>
+    </div>
+    <div id="map" style="position:relative">
+  <button class="fs-btn" id="fs-btn" onclick="toggleMapFullscreen()">⛶ Fullscreen</button>
+</div>
+    <div class="map-foot">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+        <div class="pills" id="pills">
+          <div class="pill" data-p="H1 2023" onclick="selP(this)">H1 '23</div>
+          <div class="pill" data-p="H2 2023" onclick="selP(this)">H2 '23</div>
+          <div class="pill" data-p="H1 2024" onclick="selP(this)">H1 '24</div>
+          <div class="pill" data-p="H2 2024" onclick="selP(this)">H2 '24</div>
+          <div class="pill" data-p="H1 2025" onclick="selP(this)">H1 '25</div>
+          <div class="pill on" data-p="H2 2025" onclick="selP(this)">H2 '25</div>
+        </div>
+        <span style="font-size:9px;color:var(--tx3)">Click circle → popup · Dbl-click LB row → fly to</span>
+      </div>
+      <div class="scrow">
+        <button class="pbtn" id="pbtn" onclick="togglePlay()">▶ Play</button>
+        <input type="range" class="sc" id="sc" min="0" max="5" value="5" oninput="onScrub(this.value)">
+        <span style="font-size:10px;color:var(--tx2);min-width:40px" id="p-lbl">H2 '25</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- RIGHT -->
+  <div class="rp">
+    <div style="background:var(--sur);border:1px solid var(--bdr);border-radius:10px;padding:8px 11px;flex-shrink:0">
+      <span class="pt">Pin & Compare</span>
+    </div>
+    <div id="pins"></div>
+    <div class="bc">
+      <div class="bt2">Budget → Area</div>
+      <input type="number" class="bi" id="binput" placeholder="Enter budget" oninput="calcBudget()">
+      <div class="bun" id="bunit">₹ Lakhs/month (Rent) · ₹ Crores (Buy)</div>
+      <div class="br" id="bres">Pin markets above to calculate area</div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- MODAL -->
+<div class="mo" id="mo" onclick="if(event.target===this)closeMo()">
+  <div class="md">
+    <div class="mh">
+      <div><div class="mt" id="mo-t"></div><div class="ms" id="mo-s"></div></div>
+      <button class="mc" onclick="closeMo()">✕</button>
+    </div>
+    <div class="mst" id="mo-st"></div>
+    <div class="mcw"><canvas id="mo-ch"></canvas></div>
+    <table class="mta"><thead><tr><th>Period</th><th>Min</th><th>Avg</th><th>Max</th><th>Δ</th></tr></thead>
+    <tbody id="mo-tb"></tbody></table>
+  </div>
+</div>
+
+<script>
+const PERIODS=['H1 2023','H2 2023','H1 2024','H2 2024','H1 2025','H2 2025'];
+const PLABELS=["H1 '23","H2 '23","H1 '24","H2 '24","H1 '25","H2 '25"];
+const PC={"400051":[19.0667,72.866],"400023":[18.9212,72.833],"400034":[19.02,72.843],"400053":[19.119,72.858],"400077":[19.085,72.908],"400062":[19.147,72.847],"400013":[19.002,72.843],"400018":[18.993,72.817],"400050":[19.059,72.824],"400092":[19.228,72.856],"400068":[19.259,72.845],"400076":[19.117,72.903],"400080":[19.165,72.957],"421105":[19.298,73.056],"410206":[18.987,73.112],"410208":[18.94,73.133],"410209":[18.84,73.19],"410210":[18.97,73.062],"400703":[19.071,73.004],"421503":[19.148,73.23],"421201":[19.211,73.09],"401104":[19.277,72.858],"401303":[19.46,72.808],"400601":[19.194,72.972],"400602":[19.196,72.978],"110001":[28.636,77.224],"110016":[28.561,77.203],"122001":[28.457,77.029],"201301":[28.535,77.391],"201306":[28.478,77.504],"121001":[28.408,77.317],"110077":[28.583,77.032],"110048":[28.527,77.252],"121101":[28.332,76.986],"121102":[28.202,76.97],"110073":[28.677,76.987],"110042":[28.71,77.074],"201001":[28.669,77.447],"201002":[28.658,77.437],"110041":[28.685,77.057],"131001":[28.998,77.02],"201314":[28.422,77.568],"110091":[28.475,77.484],"560001":[12.978,77.591],"560034":[12.991,77.694],"560076":[12.884,77.618],"560024":[13.037,77.588],"560066":[12.968,77.738],"560042":[12.943,77.586],"560037":[12.958,77.7],"560035":[12.908,77.673],"560062":[12.843,77.556],"560100":[12.842,77.674],"560022":[13.02,77.547],"560003":[13.009,77.571],"560010":[13.008,77.558],"560016":[13.048,77.514],"560043":[13.044,77.642],"560063":[13.072,77.634],"560064":[13.102,77.594],"560105":[12.797,77.628],"562106":[12.773,77.734],"571602":[12.723,77.823],"561203":[13.284,77.537],"562110":[13.246,77.71],"560067":[13.059,77.79],"562123":[13.094,77.39],"562125":[13.053,77.453],"562109":[12.803,77.422],"411001":[18.521,73.856],"411014":[18.493,73.94],"411006":[18.507,73.813],"411057":[18.6,73.737],"411007":[18.552,73.808],"411038":[18.494,73.803],"411004":[18.519,73.84],"411045":[18.563,73.773],"411048":[18.466,73.894],"412207":[18.553,73.997],"412307":[18.486,73.961],"412112":[18.615,73.928],"412414":[18.418,73.936],"412416":[18.391,73.851],"412105":[18.667,73.896],"412114":[18.681,73.879],"410501":[18.762,73.858],"412805":[18.119,73.872],"410507":[18.727,73.657],"500033":[17.415,78.448],"500034":[17.422,78.461],"500076":[17.408,78.556],"500074":[17.361,78.558],"500014":[17.499,78.492],"500094":[17.482,78.53],"500081":[17.322,78.422],"500080":[17.317,78.468],"500090":[17.387,78.332],"500089":[17.4,78.4],"501401":[17.561,78.557],"501503":[17.532,78.505],"502307":[17.53,78.13],"502303":[17.558,78.084],"509382":[17.183,78.397],"509206":[17.068,78.136],"600001":[13.083,80.27],"600026":[13.026,80.243],"600096":[12.899,80.228],"600100":[12.875,80.204],"600053":[13.108,80.144],"600040":[13.085,80.213],"600010":[13.082,80.246],"600099":[13.127,80.213],"600011":[13.118,80.245],"600116":[13.03,80.157],"600090":[13.117,80.174],"603103":[12.765,80.222],"602105":[12.97,80.0],"600054":[13.155,80.215],"600127":[13.165,80.188],"603203":[13.205,80.222],"603316":[12.787,80.028],"700001":[22.563,88.363],"700016":[22.551,88.353],"700029":[22.519,88.365],"700091":[22.584,88.426],"700135":[22.614,88.469],"700020":[22.543,88.354],"700054":[22.58,88.385],"700019":[22.524,88.363],"700040":[22.491,88.332],"700034":[22.481,88.305],"700095":[22.437,88.4],"700052":[22.648,88.381],"700080":[22.669,88.368],"700129":[22.744,88.455],"700100":[22.638,88.433],"700128":[22.709,88.417],"712311":[22.852,88.319],"712145":[22.736,88.207],"712401":[22.788,88.218],"711310":[22.58,88.122],"712201":[22.51,88.087],"700084":[22.486,88.32],"700137":[22.465,88.302],"741235":[23.043,88.456],"380006":[23.03,72.557],"380009":[23.04,72.557],"382345":[23.02,72.67],"382418":[23.0,72.693],"380015":[23.088,72.576],"380005":[23.097,72.596],"382350":[22.949,72.68],"382445":[23.0,72.74],"380058":[22.977,72.455],"380057":[23.011,72.513],"380001":[23.023,72.571],"382340":[22.949,72.7],"382341":[22.97,72.71],"382346":[22.92,72.73],"382355":[22.9,72.38],"382110":[22.978,72.371],"382715":[23.299,72.283],"382220":[22.874,72.39]};
+
+const TILES={
+  streets:{
+    url:'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',
+    attr:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> © <a href="https://carto.com/">CARTO</a>',
+    subdomains:'abcd', maxZoom:19
+  },
+  satellite:{
+    url:'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+    attr:'© Esri, Maxar, Earthstar Geographics & contributors',
+    maxZoom:18
+  },
+  dark:{
+    url:'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
+    attr:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> © <a href="https://carto.com/">CARTO</a>',
+    subdomains:'abcd', maxZoom:19
+  }
+};
+
+let ALL=[];
+let filtered=[],filters={asset:'all',txn:'all',src:'all',city:'all',tile:'dark'};
+let period='H2 2025',periodIdx=5;
+let pins=[],sortKey='cagr',sortAsc=false;
+let playing=null,moChart=null;
+let map,tileLayer,circles=[];
+
+// ── INIT
+window.addEventListener('load',()=>{
+  map=L.map('map',{center:[22.5,80.5],zoom:5,zoomControl:true});
+  const t=TILES.dark;
+  tileLayer=L.tileLayer(t.url,{attribution:t.attr,subdomains:t.subdomains||'abc',maxZoom:t.maxZoom||19,minZoom:3}).addTo(map);
+  // loadAllData is defined in the gsheets script below - use setTimeout to ensure it's ready
+  setTimeout(loadAllData, 0);
+});
+
+
+// ── FILTERS
+function sf(btn,type){
+  document.querySelectorAll('[data-f="'+type+'"]').forEach(b=>b.classList.remove('on'));
+  btn.classList.add('on');
+  filters[type]=btn.dataset.v;
+  if(type==='tile'){
+    map.removeLayer(tileLayer);
+    const tc=TILES[filters.tile];
+    tileLayer=L.tileLayer(tc.url,{attribution:tc.attr,subdomains:tc.subdomains||'abc',maxZoom:tc.maxZoom||19,minZoom:3}).addTo(map);
+    return;
+  }
+  if(type==='city'&&filters.city!=='all'){
+    const cc={Mumbai:[19.076,72.877],'Delhi NCR':[28.704,77.102],Bangalore:[12.972,77.594],
+      Pune:[18.520,73.856],Hyderabad:[17.385,78.487],Chennai:[13.083,80.270],
+      Kolkata:[22.572,88.363],Ahmedabad:[23.023,72.571]};
+    if(cc[filters.city])map.flyTo(cc[filters.city],11,{duration:1.2});
+  } else if(type==='city'){
+    map.flyTo([22.5,80.5],5,{duration:1.0});
+  }
+  // Disable txn buttons based on asset selection
+  if(type==='asset'||type==='txn'){
+    const rentBtn=document.querySelector('[data-f="txn"][data-v="Rent"]');
+    const buyBtn=document.querySelector('[data-f="txn"][data-v="Sale Price"]');
+    const asset=filters.asset;
+    // Office & Warehouse: only Rent. Residential: only Sale Price.
+    const onlyRent=(asset==='Office'||asset==='Warehouse');
+    const onlySale=(asset==='Residential');
+    rentBtn.classList.toggle('disabled',onlySale);
+    buyBtn.classList.toggle('disabled',onlyRent);
+    // Auto-switch txn filter if currently on an unavailable option
+    if(onlyRent&&filters.txn==='Sale Price'){
+      filters.txn='Rent';
+      document.querySelectorAll('[data-f="txn"]').forEach(b=>b.classList.remove('on'));
+      rentBtn.classList.add('on');
+    } else if(onlySale&&filters.txn==='Rent'){
+      filters.txn='Sale Price';
+      document.querySelectorAll('[data-f="txn"]').forEach(b=>b.classList.remove('on'));
+      buyBtn.classList.add('on');
+    }
+  }
+  apply();
+  if(typeof addDealMarkers === 'function') addDealMarkers();
+}
+
+function apply(){
+  filtered=ALL.filter(d=>{
+    if(filters.asset!=='all'&&d.asset!==filters.asset)return false;
+    if(filters.txn!=='all'&&d.dataType!==filters.txn)return false;
+    if(filters.src!=='all'&&d.source!==filters.src)return false;
+    if(filters.city!=='all'&&d.city!==filters.city)return false;
+    return true;
+  });
+  updateKPIs();updateLB();updateCircles();updateInsight();updatePins();calcBudget();
+  if(typeof addDealMarkers === 'function') addDealMarkers();
+}
+
+// ── KPIs
+function updateKPIs(){
+  const valid=filtered.filter(d=>{const p=d.periods[period];return p&&p.avg!==null&&!isNaN(p.avg);});
+  const vals=valid.map(d=>d.periods[period].avg);
+  if(!vals.length){['k-avg','k-peak','k-cagr','k-cnt'].forEach(id=>document.getElementById(id).textContent='—');return;}
+  document.getElementById('k-avg').textContent=fmt(vals.reduce((a,b)=>a+b,0)/vals.length);
+  document.getElementById('k-unit').textContent=[...new Set(filtered.map(d=>d.unit))].join(' / ');
+  const peak=valid.reduce((a,b)=>b.periods[period].avg>a.periods[period].avg?b:a,valid[0]);
+  document.getElementById('k-peak').textContent=peak.market.length>20?peak.market.slice(0,18)+'…':peak.market;
+  document.getElementById('k-peak-s').textContent=peak.city+' · '+fmt(peak.periods[period].avg);
+  const best=[...filtered].filter(d=>d.cagr&&!isNaN(d.cagr)).sort((a,b)=>b.cagr-a.cagr)[0];
+  document.getElementById('k-cagr').textContent=best?pct(best.cagr):'—';
+  document.getElementById('k-cagr-s').textContent=best?best.market+', '+best.city:'';
+  document.getElementById('k-cnt').textContent=filtered.length;
+  document.getElementById('k-cnt-s').textContent=valid.length+' with data · '+(filtered.length-valid.length)+' pending';
+}
+
+// ── LEADERBOARD
+function updateLB(){
+  let d=[...filtered];
+  d.sort((a,b)=>{
+    let va,vb;
+    if(sortKey==='cagr'){va=a.cagr||0;vb=b.cagr||0;}
+    else if(sortKey==='avg'){va=a.periods[period]?.avg||0;vb=b.periods[period]?.avg||0;}
+    else{va=a.market;vb=b.market;return sortAsc?(va<vb?-1:1):(va>vb?-1:1);}
+    return sortAsc?va-vb:vb-va;
+  });
+  const tbody=document.getElementById('lb');tbody.innerHTML='';
+  d.slice(0,150).forEach((r,i)=>{
+    const avg=r.periods[period]?.avg;
+    const hasData=avg!==null&&avg!==undefined&&!isNaN(avg);
+    const isPinned=pins.some(p=>p.market===r.market&&p.city===r.city);
+    const cc=r.cagr>0.08?'cg':r.cagr>0.02?'cy':'cr';
+    const tr=document.createElement('tr');
+    if(isPinned)tr.classList.add('pr');
+    if(!hasData)tr.style.opacity='0.4';
+    const rowIdx = i;
+    // rank cell
+    const td1=document.createElement('td'); td1.style.cssText='color:var(--tx3);font-size:9px;width:20px'; td1.textContent=i+1;
+    // market cell
+    const td2=document.createElement('td');
+    const mn=document.createElement('div'); mn.className='mn'; mn.title=r.market; mn.textContent=r.market;
+    const ct=document.createElement('div'); ct.className='ct'; ct.textContent=r.city+' · '+r.asset.slice(0,3);
+    td2.appendChild(mn); td2.appendChild(ct);
+    // rate cell
+    const td3=document.createElement('td'); td3.className='rv';
+    if(hasData){td3.textContent=fmt(avg);}else{td3.innerHTML='<span style="font-size:9px;color:var(--tx3)">No data</span>';}
+    // cagr cell
+    const td4=document.createElement('td'); td4.innerHTML='<span class="cb '+cc+'">'+pct(r.cagr)+'</span>';
+    // pin cell
+    const td5=document.createElement('td');
+    const pinBtn=document.createElement('button');
+    pinBtn.className='pb2'+(isPinned?' on':'');
+    pinBtn.textContent=isPinned?'★':'⊕';
+    pinBtn.onclick=(e)=>{e.stopPropagation();togglePin(r);};
+    td5.appendChild(pinBtn);
+    tr.appendChild(td1);tr.appendChild(td2);tr.appendChild(td3);tr.appendChild(td4);tr.appendChild(td5);
+    tr.onclick=()=>openMo(r);
+    tr.ondblclick=()=>{if(PC[r.pincode])map.flyTo(PC[r.pincode],13,{duration:1.2});};
+    tbody.appendChild(tr);
+  });
+}
+function srt(k){if(sortKey===k)sortAsc=!sortAsc;else{sortKey=k;sortAsc=false;}updateLB();}
+
+// ── COLOR UTIL
+function getColor(t){
+  // green → yellow → red (3-stop)
+  if(t<0.5){
+    const s=t*2;
+    return `rgb(${Math.round(s*218+57)},${Math.round(211-s*58)},${Math.round(83-s*83)})`;
+  }
+  const s=(t-0.5)*2;
+  return `rgb(${Math.round(s*30+245)},${Math.round(153-s*120)},0)`;
+}
+
+// ── MAP CIRCLES
+function updateCircles(){
+  circles.forEach(c=>map.removeLayer(c));circles=[];
+  const grp={};
+  filtered.forEach(d=>{
+    const coords=PC[d.pincode];if(!coords)return;
+    const avg=d.periods[period]?.avg;if(!avg||isNaN(avg))return;
+    if(!grp[d.pincode])grp[d.pincode]={sum:0,n:0,recs:[],coords};
+    grp[d.pincode].sum+=avg;grp[d.pincode].n++;grp[d.pincode].recs.push(d);
+  });
+  Object.values(grp).forEach(g=>g.avg=g.sum/g.n);
+  const pts=Object.values(grp);if(!pts.length)return;
+  const vals=pts.map(p=>p.avg).sort((a,b)=>a-b);
+  const minV=vals[0], maxV=vals[vals.length-1];
+  // Use percentile rank for color - so distribution is always spread across full spectrum
+  // This prevents everything being green when a few outliers dominate the range
+  const pctRank=(v)=>{
+    const rank=vals.filter(x=>x<=v).length;
+    return rank/vals.length;
+  };
+  document.getElementById('lr').textContent=fmt(minV)+' – '+fmt(maxV);
+
+  // Sort pts so smaller circles render on top of larger ones
+  pts.sort((a,b)=>b.avg-a.avg);
+
+  pts.forEach(pt=>{
+    const t=pctRank(pt.avg);
+    const color=getColor(t);
+    const tRaw=(pt.avg-minV)/(maxV-minV||1);
+    // Tighter radius range to reduce overlap — logarithmic scaling
+    const radius=800+tRaw*2200;
+    const top=pt.recs.sort((a,b)=>(b.cagr||0)-(a.cagr||0))[0];
+    const sv=PERIODS.map(p=>{
+      const v=pt.recs.map(r=>r.periods[p]?.avg).filter(v=>v&&!isNaN(v));
+      return v.length?v.reduce((a,b)=>a+b,0)/v.length:0;
+    });
+    const ms=Math.max(...sv)||1;
+    const bars=sv.map((v,i)=>{
+      const h=Math.max(2,Math.round((v/ms)*22));
+      const barT=i/(PERIODS.length-1);
+      const barColor=getColor(barT*t);
+      return `<div style="width:7px;height:${h}px;background:${barColor};border-radius:1px 1px 0 0;display:inline-block;margin:0 1px;vertical-align:bottom;opacity:0.9"></div>`;
+    }).join('');
+
+    const circle=L.circle(pt.coords,{
+      radius,
+      fillColor:color,
+      fillOpacity:0.18,
+      color:color,
+      weight:1,
+      opacity:0.5
+    });
+    
+    // Add a small bright center dot for precision
+    const dot=L.circleMarker(pt.coords,{
+      radius:3,
+      fillColor:color,
+      fillOpacity:0.9,
+      color:'#fff',
+      weight:1,
+      opacity:0.9
+    });
+    const popupContent=`<div style="min-width:190px">
+      <div style="font-weight:700;font-size:13px;margin-bottom:4px;color:#e6edf3">${top.market}</div>
+      <div style="font-size:10px;color:#8b949e;margin-bottom:8px">${top.city} · ${top.asset} · PIN ${top.pincode}</div>
+      <div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:3px">
+        <span style="color:#8b949e">Avg Rate</span><span style="font-family:monospace;font-weight:700;color:#e6edf3">${fmt(pt.avg)}</span>
+      </div>
+      <div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:3px">
+        <span style="color:#8b949e">Unit</span><span style="color:#e6edf3">${top.unit}</span>
+      </div>
+      <div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:8px">
+        <span style="color:#8b949e">CAGR</span><span style="font-weight:700;color:${top.cagr>0.08?'#39d353':top.cagr>0.02?'#d29922':'#f85149'}">${pct(top.cagr)}</span>
+      </div>
+      <div style="font-size:9px;color:#6e7681;margin-bottom:3px">H1 '23 → H2 '25</div>
+      <div style="display:flex;align-items:flex-end;height:26px;margin-bottom:8px">${bars}</div>
+      <div style="display:flex;gap:5px">
+        <button onclick="quickPin('${top.pincode}')" style="background:#58a6ff;border:none;border-radius:4px;padding:3px 8px;color:#fff;cursor:pointer;font-size:10px;font-weight:500">⊕ Pin</button>
+        <button onclick="quickDetail('${top.pincode}')" style="background:#30363d;border:1px solid #30363d;border-radius:4px;padding:3px 8px;color:#e6edf3;cursor:pointer;font-size:10px">↗ Detail</button>
+      </div>
+    </div>`;
+    circle.bindPopup(popupContent,{maxWidth:240});
+    dot.bindPopup(popupContent,{maxWidth:240});
+
+    circle.addTo(map);
+    dot.addTo(map);
+    circles.push(circle);
+    circles.push(dot);
+  });
+}
+
+function quickPin(pincode){
+  const top=filtered.filter(r=>r.pincode===pincode).sort((a,b)=>(b.cagr||0)-(a.cagr||0))[0];
+  if(top){togglePin(top);map.closePopup();}
+}
+function quickDetail(pincode){
+  const top=filtered.filter(r=>r.pincode===pincode).sort((a,b)=>(b.cagr||0)-(a.cagr||0))[0];
+  if(top){map.closePopup();openMo(top);}
+}
+
+// ── TIME
+function selP(el){
+  document.querySelectorAll('.pill').forEach(p=>p.classList.remove('on'));
+  el.classList.add('on');period=el.dataset.p;periodIdx=PERIODS.indexOf(period);
+  document.getElementById('sc').value=periodIdx;
+  document.getElementById('p-lbl').textContent=PLABELS[periodIdx];
+  apply();
+}
+function onScrub(v){
+  periodIdx=+v;period=PERIODS[periodIdx];
+  document.querySelectorAll('.pill').forEach((p,i)=>p.classList.toggle('on',i===periodIdx));
+  document.getElementById('p-lbl').textContent=PLABELS[periodIdx];
+  apply();
+}
+function togglePlay(){
+  const btn=document.getElementById('pbtn');
+  if(playing){clearInterval(playing);playing=null;btn.textContent='▶ Play';return;}
+  btn.textContent='⏸ Pause';
+  if(periodIdx>=5)periodIdx=-1;
+  playing=setInterval(()=>{
+    periodIdx++;
+    if(periodIdx>5){clearInterval(playing);playing=null;btn.textContent='▶ Play';return;}
+    document.getElementById('sc').value=periodIdx;onScrub(periodIdx);
+  },900);
+}
+
+// ── PINS
+function togglePin(d){
+  const i=pins.findIndex(p=>p.market===d.market&&p.city===d.city);
+  if(i>=0)pins.splice(i,1);
+  else{if(pins.length>=3){alert('Max 3. Unpin one first.');return;}pins.push(d);}
+  updatePins();updateLB();calcBudget();
+}
+function updatePins(){
+  const c=document.getElementById('pins');c.innerHTML='';
+  const cols=['#58a6ff','#bc8cff','#39d2c0'];
+  for(let i=0;i<3;i++){
+    const d=pins[i];
+    if(!d){const el=document.createElement('div');el.className='ep';el.textContent='Slot '+(i+1)+' — pin from leaderboard or map popup';c.appendChild(el);continue;}
+    const el=document.createElement('div');el.className='pc';
+    const cur=d.periods[period]?.avg||0,first=d.periods['H1 2023']?.avg||1;
+    const ch=((cur-first)/first*100).toFixed(1);
+    const sv=PERIODS.map(p=>d.periods[p]?.avg||0),ms=Math.max(...sv)||1;
+    el.innerHTML=`<div class="pc-h">
+      <div><div class="pc-n">${d.market}</div><div class="pc-c">${d.city} · ${d.asset}</div></div>
+      <button class="ub" onclick="unpin(${i})">✕</button></div>
+      <div class="pst">
+        <div><div class="psl">Rate</div><div class="psv">${fmt(cur)}</div></div>
+        <div><div class="psl">CAGR</div><div class="psv" style="color:${d.cagr>0.08?'var(--grn)':d.cagr>0.02?'var(--yel)':'var(--red)'}">${pct(d.cagr)}</div></div>
+        <div><div class="psl">Range</div><div class="psv" style="font-size:9px">${fmt(d.periods[period]?.min)}–${fmt(d.periods[period]?.max)}</div></div>
+        <div><div class="psl">Since H1'23</div><div class="psv pin-ch-${i}" style="color:${+ch>=0?'var(--grn)':'var(--red)'}">${(+ch>=0?'+':'')+ch+'%'}</div></div>
+      </div>
+      <div class="psp">${sv.map(v=>`<div class="psb" style="height:${Math.max(2,(v/ms)*20)}px;background:${cols[i]};opacity:0.8;border-radius:1px 1px 0 0"></div>`).join('')}</div>`;
+    if(PC[d.pincode]){el.style.cursor='pointer';el.ondblclick=()=>map.flyTo(PC[d.pincode],13,{duration:1.2});}
+    c.appendChild(el);
+  }
+}
+function unpin(i){pins.splice(i,1);updatePins();updateLB();calcBudget();}
+
+// ── BUDGET
+function calcBudget(){
+  const raw=parseFloat(document.getElementById('binput').value)||0;
+  const isRent=filters.txn!=='Sale Price';
+  document.getElementById('bunit').textContent=isRent?'₹ Lakhs/month':'₹ Crores total';
+  const res=document.getElementById('bres');
+  if(!raw||!pins.length){res.textContent='Pin markets above to calculate area';return;}
+  const bud=isRent?raw*100000:raw*10000000;
+  let html='';
+  pins.forEach(m=>{
+    const rate=m.periods[period]?.avg||0;
+    if(!rate){html+=`<div class="brr"><span class="brl">${m.market.slice(0,22)}</span><span class="brv">N/A</span></div>`;return;}
+    html+=`<div class="brr"><span class="brl">${m.market.slice(0,22)}</span><span class="brv">${Math.round(bud/rate).toLocaleString()} sqft</span></div>`;
+  });
+  res.innerHTML=html;
+}
+
+// ── INSIGHT
+function updateInsight(){
+  const el=document.getElementById('ins');
+  const valid=filtered.filter(d=>{const p=d.periods[period];return p&&p.avg!==null&&!isNaN(p.avg);});
+  if(!valid.length){el.textContent='No data for current selection.';return;}
+  const sorted=[...valid].sort((a,b)=>b.periods[period].avg-a.periods[period].avg);
+  const lead=sorted[0];
+  const ctop=[...valid].filter(d=>d.cagr&&!isNaN(d.cagr)).sort((a,b)=>b.cagr-a.cagr)[0];
+  const cheap=sorted[sorted.length-1];
+  el.innerHTML=`<b>${lead.city}'s ${lead.market}</b> leads at ${fmt(lead.periods[period].avg)} (${lead.unit}) in ${period}.
+    Fastest growing: <b>${ctop?ctop.market+', '+ctop.city:'—'}</b>${ctop?' with CAGR <b>'+pct(ctop.cagr)+'</b>':''}.
+    Best value: <b>${cheap.market}, ${cheap.city}</b> at ${fmt(cheap.periods[period].avg)}.`;
+}
+
+// ── MODAL
+function openMo(d){
+  document.getElementById('mo-t').textContent=d.market;
+  document.getElementById('mo-s').textContent=d.city+' · '+d.asset+' · '+d.unit+' · '+d.dataType;
+  const cur=d.periods[period]?.avg||0,first=d.periods['H1 2023']?.avg||1;
+  const tc=((cur-first)/first*100).toFixed(1);
+  document.getElementById('mo-st').innerHTML=`
+    <div class="msb"><div class="msl">Rate (${period})</div><div class="msv">${fmt(cur)}</div></div>
+    <div class="msb"><div class="msl">CAGR</div><div class="msv" style="color:${d.cagr>0.08?'var(--grn)':d.cagr>0?'var(--yel)':'var(--red)'}">${pct(d.cagr)}</div></div>
+    <div class="msb"><div class="msl">Total Δ</div><div id="tc-val" class="msv"></div></div>`;
+  document.getElementById('tc-val').textContent=(+tc>=0?'+':'')+tc+'%';
+  document.getElementById('tc-val').style.color=+tc>=0?'var(--grn)':'var(--red)';
+  if(moChart)moChart.destroy();
+  moChart=new Chart(document.getElementById('mo-ch'),{
+    type:'line',
+    data:{labels:PERIODS,datasets:[
+      {label:'Min',data:PERIODS.map(p=>d.periods[p]?.min),borderColor:'#39d353',borderDash:[4,2],tension:0.3,fill:false,pointRadius:3},
+      {label:'Avg',data:PERIODS.map(p=>d.periods[p]?.avg),borderColor:'#58a6ff',backgroundColor:'rgba(88,166,255,0.12)',tension:0.3,fill:true,pointRadius:3},
+      {label:'Max',data:PERIODS.map(p=>d.periods[p]?.max),borderColor:'#f85149',borderDash:[4,2],tension:0.3,fill:false,pointRadius:3}
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:true,labels:{color:'#8b949e',font:{size:10},boxWidth:12}}},
+      scales:{
+        x:{ticks:{color:'#8b949e',font:{size:9}},grid:{color:'rgba(48,54,61,0.4)'}},
+        y:{ticks:{color:'#8b949e',font:{size:9},callback:v=>fmt(v)},grid:{color:'rgba(48,54,61,0.4)'}}
+      }}
+  });
+  const tb=document.getElementById('mo-tb');tb.innerHTML='';
+  PERIODS.forEach((p,i)=>{
+    const pd=d.periods[p];if(!pd||pd.avg===null)return;
+    const prev=i>0?d.periods[PERIODS[i-1]]?.avg:null;
+    const ch=prev?((pd.avg-prev)/prev*100).toFixed(1):null;
+    tb.innerHTML+=`<tr><td>${p}</td><td>${fmt(pd.min)}</td>
+      <td style="color:var(--blu);font-weight:600">${fmt(pd.avg)}</td>
+      <td>${fmt(pd.max)}</td>
+      <td style="color:${ch===null?'inherit':+ch>=0?'var(--grn)':'var(--red)'}">${ch===null?'—':(+ch>=0?'+':'')+ch+'%'}</td></tr>`;
+  });
+  if(PC[d.pincode])map.flyTo(PC[d.pincode],13,{duration:1.2});
+  document.getElementById('mo').classList.add('open');
+}
+function closeMo(){document.getElementById('mo').classList.remove('open');}
+
+// ── UTILS
+function fmt(v){
+  if(v===null||v===undefined||isNaN(v))return '—';
+  // Show full number with commas, 1 decimal only if not whole
+  const rounded=Math.round(v*10)/10;
+  const display=rounded%1===0?rounded.toLocaleString('en-IN'):rounded.toLocaleString('en-IN',{minimumFractionDigits:1,maximumFractionDigits:1});
+  return '₹'+display;
+}
+function pct(v){if(!v||isNaN(v))return '0.0%';return(v*100).toFixed(1)+'%';}
+</script>
+
+
+
+<div class="tab-panel" id="tab-office" style="display:none;flex:1;flex-direction:column;min-height:0"><div style="display:flex;align-items:center;justify-content:center;height:200px;color:#8b949e">Loading...</div></div>
+<div class="tab-panel" id="tab-warehouse" style="display:none;flex:1;flex-direction:column;min-height:0"><div style="display:flex;align-items:center;justify-content:center;height:200px;color:#8b949e">Loading...</div></div>
+<div class="tab-panel" id="tab-deals" style="display:none;flex:1;flex-direction:column;min-height:0"><div style="display:flex;align-items:center;justify-content:center;height:200px;color:#8b949e">Loading...</div></div>
+</div><!-- /wrap -->
+<!-- DEAL PASSPORT MODAL -->
+<div class="mo" id="deal-mo" onclick="if(event.target===this)closeDealMo()">
+  <div class="md" style="width:600px">
+    <div class="mh">
+      <div>
+        <div class="mt" id="dp-title">Deal Passport</div>
+        <div class="ms" id="dp-sub"></div>
+      </div>
+      <button class="mc" onclick="closeDealMo()">✕</button>
+    </div>
+    <div class="mst" id="dp-stats"></div>
+    <div style="background:var(--sur2);border-radius:8px;padding:10px;margin-bottom:10px;font-size:11px;color:var(--tx2);line-height:1.7" id="dp-summary"></div>
+    <div style="font-size:10px;font-weight:600;color:var(--tx);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:6px">Knight Frank Market Context</div>
+    <div style="background:var(--sur2);border-radius:8px;padding:10px;font-size:11px;color:var(--tx2)" id="dp-kf"></div>
+  </div>
+</div>
+
+<!-- COMPARISON TAB MODAL -->
+<div class="mo" id="cmp-mo" onclick="if(event.target===this)closeCmpMo()">
+  <div class="md" style="width:700px;max-height:90vh">
+    <div class="mh">
+      <div><div class="mt">Deal vs Market Comparison</div><div class="ms">Your deals benchmarked against Knight Frank data</div></div>
+      <button class="mc" onclick="closeCmpMo()">✕</button>
+    </div>
+    <div id="cmp-body"></div>
+  </div>
+</div>
+
+<script>
+
+// ── DEAL DATA (from Previous Deals sheet)
+let DEALS = [];
+
+// Helper: get total deployed (deduplicated by developer)
+function totalDeployed(deals) {
+  const seen = {};
+  deals.forEach(d => { if(!seen[d.developer]) seen[d.developer] = d.dealSize; });
+  return Object.values(seen).reduce((a,b)=>a+b,0);
+}
+
+// Compute INR/sqft for each deal
+DEALS.forEach(d=>{
+  d.inrSqftSold = d.sqftSold>0 ? Math.round(d.revSold*1e7/d.sqftSold) : null;
+  d.inrSqftUnsold = d.sqftUnsold>0 ? Math.round(d.revUnsold*1e7/d.sqftUnsold) : null;
+  d.totalSqft = d.sqftSold + d.sqftUnsold;
+  d.unsoldPct = d.totalSqft>0 ? Math.round(d.sqftUnsold/d.totalSqft*100) : 0;
+});
+
+// Add deal markers to map (diamond shape, orange/gold, distinct from KF circles)
+const dealMarkers = [];
+function addDealMarkersFromData(dealsData){DEALS=dealsData;addDealMarkers();}
+function addDealMarkers(){
+  dealMarkers.forEach(m=>map.removeLayer(m));
+  dealMarkers.length=0;
+  DEALS.forEach((d,i)=>{
+    const coords = PC[d.pincode] || PC[String(parseInt(d.pincode))];
+    if(!coords) return;
+    // Filter by asset type
+    const assetF = filters.asset;
+    if(assetF !== 'all'){
+      if(assetF === 'Residential' && d.type !== 'Residential') return;
+      if((assetF === 'Office' || assetF === 'Warehouse') && d.type !== 'Commercial') return;
+    }
+
+    const col = d.unsoldPct>70?'#f85149':d.unsoldPct>40?'#d29922':'#39d353';
+    const px = d.inrSqftUnsold || d.inrSqftSold;
+    const label = d.project.length > 18 ? d.project.slice(0,16)+'…' : d.project;
+    const typeTag = d.type === 'Commercial' ? 'COM' : 'RES';
+    const typeCol = d.type === 'Commercial' ? '#58a6ff' : '#bc8cff';
+
+    // Flag marker HTML - vertical pin with label
+    const flagHtml = `
+      <div style="position:relative;display:flex;flex-direction:column;align-items:flex-start;cursor:pointer">
+        <!-- Flag label -->
+        <div style="
+          background:rgba(13,17,23,0.92);
+          border:1.5px solid ${col};
+          border-radius:5px;
+          padding:4px 7px 4px 8px;
+          display:flex;align-items:center;gap:5px;
+          white-space:nowrap;
+          box-shadow:0 2px 8px rgba(0,0,0,0.5);
+          margin-left:10px;
+        ">
+          <div style="width:6px;height:6px;border-radius:50%;background:${col};flex-shrink:0"></div>
+          <div>
+            <div style="font-size:10px;font-weight:700;color:#e6edf3;line-height:1.2">${label}</div>
+            <div style="font-size:9px;color:#8b949e;line-height:1.2">₹${d.dealSize}Cr · <span style="color:${typeCol}">${typeTag}</span> · <span style="color:${col}">${d.unsoldPct}% unsold</span></div>
+          </div>
+        </div>
+        <!-- Vertical pole -->
+        <div style="width:1.5px;height:14px;background:${col};margin-left:10px"></div>
+        <!-- Ground dot -->
+        <div style="width:7px;height:7px;border-radius:50%;background:${col};border:2px solid #fff;margin-left:6.5px;margin-top:-1px;box-shadow:0 0 4px ${col}"></div>
+      </div>`;
+
+    const icon = L.divIcon({
+      className:'',
+      html: flagHtml,
+      iconSize:[160,55],
+      iconAnchor:[10,55],  // anchor at the ground dot
+      popupAnchor:[80,-55]
+    });
+
+    const m = L.marker(coords, {icon, zIndexOffset:1000}).addTo(map);
+    m.on('click', ()=>openDealPassport(i));
+
+    // Tooltip on hover
+    m.bindTooltip(`
+      <div style="font-size:11px">
+        <b>${d.project}</b> · ${d.developer.split(' ')[0]}<br>
+        ${d.city} · ${d.microMarket}<br>
+        ${px ? '₹'+px.toLocaleString('en-IN')+'/sqft' : ''} · ₹${d.dealSize}Cr deployed
+      </div>
+    `, {direction:'top', offset:[70,-55], opacity:0.95});
+
+    dealMarkers.push(m);
+  });
+}
+
+
+function toggleDealMarkers(){
+  dealsVisible=!dealsVisible;
+  dealMarkers.forEach(m=>dealsVisible?m.addTo(map):map.removeLayer(m));
+  document.getElementById('deal-btn').style.opacity=dealsVisible?1:0.4;
+}
+
+// Map legend for deals
+document.querySelector('.map-leg').insertAdjacentHTML('afterend',
+  `<div class="map-leg" style="margin-left:10px"><span style="display:inline-block;width:10px;height:10px;background:#39d353;border:1px solid #fff;border-radius:2px;transform:rotate(45deg)"></span><span style="margin-left:4px">Deal &lt;40% unsold</span> <span style="display:inline-block;width:10px;height:10px;background:#d29922;border:1px solid #fff;border-radius:2px;transform:rotate(45deg);margin-left:8px"></span><span style="margin-left:4px">40-70%</span> <span style="display:inline-block;width:10px;height:10px;background:#f85149;border:1px solid #fff;border-radius:2px;transform:rotate(45deg);margin-left:8px"></span><span style="margin-left:4px">&gt;70% unsold</span></div>`
+);
+
+function openDealPassport(i){
+  const d=DEALS[i];
+  document.getElementById('dp-title').textContent=`${d.project} · ${d.developer}`;
+  document.getElementById('dp-sub').textContent=`${d.city} · ${d.microMarket} · ${d.type}`;
+  // Stats
+  const stats=[
+    {l:'Deal Size',v:`₹${d.dealSize} Cr`},
+    {l:'Total Sqft',v:(d.totalSqft/1e5).toFixed(2)+'L sqft'},
+    {l:'Unsold Inventory',v:`${d.unsoldPct}%`,c:d.unsoldPct>70?'var(--red)':d.unsoldPct>40?'var(--yel)':'var(--grn)'},
+    {l:'INR/sqft (sold)',v:d.inrSqftSold?'₹'+d.inrSqftSold.toLocaleString('en-IN'):'N/A'},
+    {l:'INR/sqft (unsold)',v:d.inrSqftUnsold?'₹'+d.inrSqftUnsold.toLocaleString('en-IN'):'N/A'},
+    {l:'Revenue (unsold)',v:d.revUnsold?'₹'+d.revUnsold+' Cr':'—'},
+  ];
+  document.getElementById('dp-stats').innerHTML=stats.map(s=>`<div class="msb"><div class="msl">${s.l}</div><div class="msv" style="${s.c?'color:'+s.c:''}">${s.v}</div></div>`).join('');
+  // Auto-generated summary
+  const risk=d.unsoldPct>70?'High unsold inventory — developer faces selling pressure.':d.unsoldPct>40?'Moderate unsold inventory — monitor closely.':'Low unsold inventory — healthy sell-through.';
+  document.getElementById('dp-summary').innerHTML=`<b style="color:var(--tx)">${d.developer}</b> lent <b style="color:var(--blu)">₹${d.dealSize} Cr</b> against ${d.project} in ${d.microMarket}, ${d.city}. ${d.sqftSold>0?`Sold inventory priced at ₹${d.inrSqftSold?.toLocaleString('en-IN')}/sqft.`:''} ${risk}${d.inrSqftUnsold&&d.inrSqftSold&&d.inrSqftUnsold>d.inrSqftSold?' Unsold units priced higher than sold — developer betting on appreciation.':''}`;
+  // KF market data
+  const kfRecs=ALL.filter(r=>r.city===d.city&&r.asset==='Residential'&&r.dataType==='Sale Price');
+  const kfMatch=kfRecs.find(r=>r.market.toLowerCase().includes(d.microMarket.toLowerCase().split(' ')[0]))||kfRecs[0];
+  if(kfMatch){
+    const latest=kfMatch.periods['H2 2025'];
+    document.getElementById('dp-kf').innerHTML=`<b style="color:var(--tx)">${kfMatch.market}</b> · Knight Frank H2 2025<br>Range: ₹${latest?.min?.toLocaleString('en-IN')||'—'} – ₹${latest?.max?.toLocaleString('en-IN')||'—'}/sqft &nbsp;|&nbsp; 3yr CAGR: <span style="color:${kfMatch.cagr>0.1?'var(--grn)':kfMatch.cagr>0.05?'var(--yel)':'var(--red)'}">${(kfMatch.cagr*100).toFixed(1)}%</span>`;
+  } else {
+    document.getElementById('dp-kf').textContent='No matching Knight Frank micro-market data.';
+  }
+  document.getElementById('deal-mo').classList.add('open');
+}
+function closeDealMo(){document.getElementById('deal-mo').classList.remove('open');}
+
+// COMPARISON TAB
+function openCmpMo(){
+  const rows=DEALS.map(d=>{
+    const kfRecs=ALL.filter(r=>r.city===d.city&&r.asset==='Residential'&&r.dataType==='Sale Price');
+    const kfMatch=kfRecs.find(r=>r.market.toLowerCase().includes(d.microMarket.toLowerCase().split(' ')[0]))||kfRecs[0];
+    const kfAvg=kfMatch?.periods['H2 2025']?.avg;
+    const dealPx=d.inrSqftUnsold||d.inrSqftSold;
+    const gap=kfAvg&&dealPx?Math.round((dealPx-kfAvg)/kfAvg*100):null;
+    const gapColor=gap===null?'var(--tx2)':gap>20?'var(--red)':gap<-10?'var(--grn)':'var(--yel)';
+    const gapLabel=gap===null?'—':(gap>0?'+':'')+gap+'%';
+    return `<tr>
+      <td style="padding:5px 8px;border-bottom:1px solid var(--bdr);font-size:11px;color:var(--tx)">${d.project}</td>
+      <td style="padding:5px 8px;border-bottom:1px solid var(--bdr);font-size:10px;color:var(--tx2)">${d.developer}</td>
+      <td style="padding:5px 8px;border-bottom:1px solid var(--bdr);font-size:10px;color:var(--tx2)">${d.microMarket}</td>
+      <td style="padding:5px 8px;border-bottom:1px solid var(--bdr);font-size:11px;font-family:monospace;color:var(--tx)">${dealPx?'₹'+dealPx.toLocaleString('en-IN'):'—'}</td>
+      <td style="padding:5px 8px;border-bottom:1px solid var(--bdr);font-size:11px;font-family:monospace;color:var(--tx)">${kfAvg?'₹'+Math.round(kfAvg).toLocaleString('en-IN'):'—'}</td>
+      <td style="padding:5px 8px;border-bottom:1px solid var(--bdr);font-size:11px;font-weight:600;color:${gapColor}">${gapLabel}</td>
+      <td style="padding:5px 8px;border-bottom:1px solid var(--bdr);font-size:10px;color:${d.unsoldPct>70?'var(--red)':d.unsoldPct>40?'var(--yel)':'var(--grn)'}">${d.unsoldPct}%</td>
+    </tr>`;
+  }).join('');
+  document.getElementById('cmp-body').innerHTML=`
+    <div style="font-size:10px;color:var(--tx3);margin-bottom:8px">Deal INR/sqft vs Knight Frank H2 2025 market average. Gap = how much above/below market your deal was priced.</div>
+    <table style="width:100%;border-collapse:collapse">
+      <thead><tr style="background:var(--sur2)">
+        <th style="padding:5px 8px;text-align:left;font-size:9px;color:var(--tx3);text-transform:uppercase">Project</th>
+        <th style="padding:5px 8px;text-align:left;font-size:9px;color:var(--tx3);text-transform:uppercase">Developer</th>
+        <th style="padding:5px 8px;text-align:left;font-size:9px;color:var(--tx3);text-transform:uppercase">Micro Market</th>
+        <th style="padding:5px 8px;text-align:left;font-size:9px;color:var(--tx3);text-transform:uppercase">Deal ₹/sqft</th>
+        <th style="padding:5px 8px;text-align:left;font-size:9px;color:var(--tx3);text-transform:uppercase">KF Market ₹/sqft</th>
+        <th style="padding:5px 8px;text-align:left;font-size:9px;color:var(--tx3);text-transform:uppercase">Gap</th>
+        <th style="padding:5px 8px;text-align:left;font-size:9px;color:var(--tx3);text-transform:uppercase">Unsold %</th>
+      </tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+    <div style="margin-top:10px;font-size:10px;color:var(--tx3)">
+      <span style="color:var(--grn)">Green gap</span> = deal priced below market (conservative/cushion) &nbsp;|&nbsp; 
+      <span style="color:var(--red)">Red gap</span> = deal priced well above market (aggressive/risk)
+    </div>`;
+  document.getElementById('cmp-mo').classList.add('open');
+}
+function closeCmpMo(){document.getElementById('cmp-mo').classList.remove('open');}
+
+</script>
+
+
+
+
+
+<script>
+
+function switchTab(name, btn) {
+  // Hide all panels
+  document.querySelectorAll('.tab-panel').forEach(p => {
+    p.classList.remove('active');
+    p.style.display = 'none';
+  });
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('tab-active'));
+  // Show selected
+  const panel = document.getElementById('tab-' + name);
+  if(panel) { panel.style.display = 'flex'; panel.classList.add('active'); }
+  btn.classList.add('tab-active');
+  // Map-specific
+  const mc = document.getElementById('map-ctrl-btns');
+  const fb = document.querySelector('.fbar');
+  if(mc) mc.style.display = name==='map' ? 'flex' : 'none';
+  if(fb) fb.style.display = name==='map' ? 'flex' : 'none';
+  if(name==='map' && typeof map !== 'undefined') setTimeout(()=>map.invalidateSize(),100);
+}
+
+</script>
+
+
+
+<script>
+const SHEET_ID = '16UsM578xsD2DLoXirEigpz1tXSaF1VgB';
+// PERIODS already declared in map script
+
+// ── Google Sheets fetch via gviz API ──────────────────────────────────────
+function gvizUrl(sheetName) {
+  return `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:json&sheet=${encodeURIComponent(sheetName)}`;
+}
+
+function parseGviz(text) {
+  const jsonStr = text.replace(/^\/\*[\s\S]*?\*\/\s*google\.visualization\.Query\.setResponse\(/, '').replace(/\);?\s*$/, '');
+  const json = JSON.parse(jsonStr);
+  const cols = json.table.cols.map(c => c.label || c.id);
+  const rows = (json.table.rows || []).map(r =>
+    (r.c || []).map(cell => cell ? (cell.v !== null && cell.v !== undefined ? cell.v : '') : '')
+  );
+  return { cols, rows };
+}
+
+async function fetchSheet(name) {
+  const res = await fetch(gvizUrl(name));
+  if (!res.ok) throw new Error(`Failed to fetch ${name}: HTTP ${res.status}`);
+  const text = await res.text();
+  return parseGviz(text);
+}
+
+// ── Parse Rent-Cost Metrics → ALL array (same format map expects) ─────────
+function parseRentCost({ cols, rows }) {
+  return rows.filter(r => r[0]).map(r => {
+    const mins = [r[7],r[8],r[9],r[10],r[11],r[12]].map(v => v==='' || v===null ? null : parseFloat(v));
+    const maxs = [r[13],r[14],r[15],r[16],r[17],r[18]].map(v => v==='' || v===null ? null : parseFloat(v));
+    const periods = {};
+    PERIODS.forEach((p, i) => {
+      const mn = mins[i], mx = maxs[i];
+      const avg = (mn !== null && mx !== null) ? Math.round((mn+mx)/2*10)/10 : (mn ?? mx);
+      periods[p] = { min: mn, max: mx, avg };
+    });
+    const s = periods['H1 2023'].avg, e = periods['H2 2025'].avg;
+    const cagr = (s && e && s > 0) ? Math.round((Math.pow(e/s, 1/3)-1)*10000)/10000 : 0;
+    return {
+      city: r[0], asset: r[1], zone: r[2], market: r[3],
+      pincode: String(r[4] || ''), category: r[5], source: r[6],
+      unit: r[19], dataType: r[20], periods, cagr
+    };
+  });
+}
+
+// ── Parse Previous Deals ──────────────────────────────────────────────────
+function parseDeals({ cols, rows }) {
+  // Map by header name to avoid column index issues
+  const h = {};
+  cols.forEach((c, i) => { h[c.toLowerCase().trim()] = i; });
+  const col = name => {
+    const keys = Object.keys(h);
+    const match = keys.find(k => k.includes(name.toLowerCase()));
+    return match !== undefined ? h[match] : -1;
+  };
+  const iDev = col('deal name'), iCity = col('city'), iSize = col('deal size');
+  const iProj = col('project name'), iReg = col('region'), iMkt = col('micro market');
+  const iSqftS = col('sqft sold'), iRevS = col('revenue (sold)');
+  const iSqftU = col('sqft unsold'), iRevU = col('revenue (unsold)');
+  const iInrS = col('inr/sqft (sold)'), iInrU = col('inr/sqft (assumptions');
+  const iLease = col('lease rates'), iPin = col('pincode');
+  const iTiming = col('deal timing'), iPurpose = col('purpose');
+  const iType = col('project type'), iComments = col('comments');
+
+  console.log('parseDeals columns found:', {iDev, iCity, iSize, iProj, iMkt, iType, iComments});
+
+  return rows.filter(r => r[iDev]).map(r => {
+    const sqftSold = parseFloat(r[iSqftS]) || 0;
+    const sqftUnsold = parseFloat(r[iSqftU]) || 0;
+    const inrSold = parseFloat(r[iInrS]) || null;
+    const inrUnsold = parseFloat(r[iInrU]) || null;
+    const total = sqftSold + sqftUnsold;
+    return {
+      developer: r[iDev], city: r[iCity], dealSize: parseFloat(r[iSize]) || 0,
+      project: r[iProj], region: r[iReg], microMarket: r[iMkt],
+      sqftSold, revSold: parseFloat(r[iRevS]) || 0,
+      sqftUnsold, revUnsold: parseFloat(r[iRevU]) || 0,
+      inrSqftSold: inrSold ? Math.round(inrSold) : null,
+      inrSqftUnsold: inrUnsold ? Math.round(inrUnsold) : null,
+      leaseRate: r[iLease] || null,
+      pincode: String(r[iPin] || ''),
+      type: r[iType] || 'Residential',
+      status: r[col('deal status')] || r[col('status')] || '',
+      comments: r[iComments] || '',
+      unsoldPct: total > 0 ? Math.round(sqftUnsold/total*100) : 0,
+      totalSqft: total
+    };
+  });
+}
+
+// ── Parse Office Transactions ─────────────────────────────────────────────
+function parseOfficeTxns({ rows }) {
+  return rows.filter(r => r[1] && typeof r[1] === 'number').map(r => ({
+    sno: r[1], city: r[2], region: r[3], microMarket: r[4],
+    quarter: r[5], property: r[6],
+    areaSqft: parseFloat(r[7]) || null,
+    dealValueMn: parseFloat(r[8]) || null,
+    buyer: r[10] || '', seller: r[11] || '',
+    impliedYield: r[12] || '',
+    inrSqft: r[13] ? Math.round(parseFloat(r[13])) : null,
+    pincode: String(r[14] || '')
+  }));
+}
+
+// ── Parse REIT Valuations ─────────────────────────────────────────────────
+function parseReitVals({ rows }) {
+  return rows.filter(r => r[0]).map(r => ({
+    firm: r[0], park: r[1], city: r[2], region: r[3], microMarket: r[4],
+    pincode: String(r[5] || ''),
+    areaMnSqft: parseFloat(r[6]) || null,
+    val2023: parseFloat(r[7]) || null,
+    val2024: parseFloat(r[8]) || null,
+    val2025: parseFloat(r[9]) || null,
+    inr2023: r[10] ? Math.round(parseFloat(r[10])) : null,
+    inr2024: r[11] ? Math.round(parseFloat(r[11])) : null,
+    inr2025: r[12] ? Math.round(parseFloat(r[12])) : null
+  }));
+}
+
+// ── Parse 99acres Residentials ────────────────────────────────────────────
+function parseResidentials({ rows }) {
+  return rows.filter(r => r[0] && r[8]).map(r => ({
+    project: r[0], location: r[1],
+    pincode: String(r[2] || ''),
+    aptType: r[3],
+    areaMin: parseFloat(r[4]) || null,
+    areaMax: parseFloat(r[5]) || null,
+    inrSqftMin: r[8] ? Math.round(parseFloat(r[8])) : null,
+    inrSqftMax: r[9] ? Math.round(parseFloat(r[9])) : null,
+    inrSqftAvg: (r[8] && r[9]) ? Math.round((parseFloat(r[8])+parseFloat(r[9]))/2) : null
+  }));
+}
+
+// ── Helper: INR formatted ─────────────────────────────────────────────────
+const INR = v => v ? '&#8377;' + Math.round(v).toLocaleString('en-IN') : '—';
+
+// ── Match deal to KF residential benchmark ────────────────────────────────
+function matchKFRes(deal, ALL) {
+  return ALL.find(r => r.asset === 'Residential' && r.dataType === 'Sale Price' &&
+    r.city === deal.city &&
+    (deal.microMarket.toLowerCase().slice(0,5) === r.market.toLowerCase().slice(0,5) ||
+     r.market.toLowerCase().includes(deal.microMarket.toLowerCase().split(' ')[0].toLowerCase()) ||
+     deal.microMarket.toLowerCase().includes(r.market.toLowerCase().split(' ')[0].toLowerCase())));
+}
+
+// ── Match deal to office transaction comps ────────────────────────────────
+function matchOfficeTxns(deal, OFFICE_TXNS) {
+  const cityN = c => c.toLowerCase().replace('bengaluru','bangalore').replace('ncr','').trim();
+  const comps = OFFICE_TXNS.filter(t => t.inrSqft && cityN(t.city) === cityN(deal.city));
+  return comps;
+}
+
+// ── Match deal to 99acres ─────────────────────────────────────────────────
+function match99(deal, RESIDENTIALS) {
+  const mm = deal.microMarket.toLowerCase();
+  const matches = RESIDENTIALS.filter(r => {
+    const loc = (r.location || '').toLowerCase();
+    return loc.includes(mm.split(' ')[0]) || mm.includes(loc.split(' ')[0]);
+  });
+  if (!matches.length) return null;
+  const avgs = matches.map(r => r.inrSqftAvg).filter(Boolean);
+  return avgs.length ? Math.round(avgs.reduce((a,b)=>a+b,0)/avgs.length) : null;
+}
+
+// ── Position vs range ─────────────────────────────────────────────────────
+function posVsRange(px, lo, hi) {
+  if (!px || !lo || !hi) return { label: '—', color: '#6e7681', score: 0 };
+  if (px < lo) {
+    const p = Math.round((lo-px)/lo*100);
+    return { label: `&#8595; ${p}% below low`, color: '#39d353', score: 1 };
+  } else if (px > hi) {
+    const p = Math.round((px-hi)/hi*100);
+    return { label: `&#8593; ${p}% above high`, color: '#f85149', score: -1 };
+  } else {
+    const p = hi > lo ? Math.round((px-lo)/(hi-lo)*100) : 50;
+    return { label: `In range (${p}% up)`, color: '#d29922', score: 0 };
+  }
+}
+
+// ── Traffic light for deal ────────────────────────────────────────────────
+function dealSignal(deal, ALL, OFFICE_TXNS, RESIDENTIALS) {
+  const px = deal.inrSqftUnsold || deal.inrSqftSold;
+  if (!px) return { color: '#6e7681', label: 'No price data', verdict: '' };
+  
+  if (deal.type === 'Commercial') {
+    const comps = matchOfficeTxns(deal, OFFICE_TXNS);
+    if (!comps.length) return { color: '#6e7681', label: 'No comps', verdict: '' };
+    const prices = comps.map(c => c.inrSqft);
+    const lo = Math.min(...prices), hi = Math.max(...prices);
+    const pos = posVsRange(px, lo, hi);
+    const verb = pos.score > 0 ? 'priced conservatively vs office comps' : pos.score < 0 ? 'priced aggressively above office comps' : 'priced within office comp range';
+    return { color: pos.color, label: pos.label, verdict: `${deal.project} — assumed ₹${px.toLocaleString('en-IN')}/sqft, ${verb}. Unsold: ${deal.unsoldPct}%.` };
+  } else {
+    const kf = matchKFRes(deal, ALL);
+    const lo = kf?.periods['H2 2025']?.min, hi = kf?.periods['H2 2025']?.max;
+    const pos = posVsRange(px, lo, hi);
+    const avg99 = match99(deal, RESIDENTIALS);
+    const mkt = kf ? `KF: ${INR(lo)}–${INR(hi)}` : 'No KF data';
+    const live = avg99 ? ` · 99acres avg: ${INR(avg99)}` : '';
+    const verb = pos.score > 0 ? 'below market low — conservative' : pos.score < 0 ? 'above market high — aggressive' : 'within market range';
+    return { color: pos.color, label: pos.label, verdict: `${deal.project} — assumed ₹${px?.toLocaleString('en-IN')}/sqft (${deal.type === 'Residential' ? 'unsold' : 'sale'}). ${mkt}${live}. ${pos.score > 0 ? '✓ Priced below market range.' : pos.score < 0 ? '⚠ Priced above market range.' : '~ Within market range.'}` };
+  }
+}
+
+// ── Render Portfolio Pulse tab ─────────────────────────────────────────────
+function renderPortfolio(DEALS, ALL, OFFICE_TXNS, RESIDENTIALS) {
+  const totalDeployed = [...new Set(DEALS.map(d=>d.developer))].reduce((s,dev)=>{ const d=DEALS.find(x=>x.developer===dev); return s+(d?.dealSize||0); },0);
+  
+  const signals = DEALS.map(d => dealSignal(d, ALL, OFFICE_TXNS, RESIDENTIALS));
+  const safe = signals.filter(s => s.color === '#39d353').length;
+  const watch = signals.filter(s => s.color === '#d29922').length;
+  const risk = signals.filter(s => s.color === '#f85149').length;
+
+  const cards = DEALS.map((d, i) => {
+    const sig = signals[i];
+    const px = d.inrSqftUnsold || d.inrSqftSold;
+    const basis = d.inrSqftUnsold ? 'unsold assumption' : 'sold price';
+    return `<div style="background:#161b22;border:1px solid ${sig.color}40;border-left:3px solid ${sig.color};border-radius:10px;padding:14px 16px;cursor:pointer" onclick="openDealPassport(${i})">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:6px">
+        <div>
+          <div style="font-weight:600;color:#e6edf3;font-size:13px">${d.project}</div>
+          <div style="font-size:10px;color:#8b949e;margin-top:1px">${d.developer} · ${d.city} · ${d.microMarket}</div>
+        </div>
+        <div style="display:flex;gap:6px;align-items:center;flex-shrink:0">
+          <span style="background:${d.type==='Commercial'?'#1f3a5e':'#2d2540'};color:${d.type==='Commercial'?'#58a6ff':'#bc8cff'};padding:2px 7px;border-radius:3px;font-size:9px;font-weight:600">${d.type}</span>
+          <span style="font-size:11px;font-weight:700;color:${sig.color}">${sig.label}</span>
+        </div>
+      </div>
+      <div style="font-size:10px;color:#6e7681;line-height:1.6">${sig.verdict}</div>
+      <div style="display:flex;gap:16px;margin-top:8px;font-size:10px">
+        <span style="color:#8b949e">Deal: <b style="color:#bc8cff">₹${d.dealSize} Cr</b></span>
+        <span style="color:#8b949e">Price: <b style="color:#e6edf3">${px ? INR(px)+'/sqft' : '—'}</b> <span style="color:#6e7681">(${basis})</span></span>
+        <span style="color:#8b949e">Unsold: <b style="color:${d.unsoldPct>70?'#f85149':d.unsoldPct>40?'#d29922':'#39d353'}">${d.unsoldPct}%</b></span>
+        <span style="color:#8b949e">Sqft: <b style="color:#e6edf3">${(d.totalSqft/1e5).toFixed(1)}L</b></span>
+      </div>
+    </div>`;
+  }).join('');
+
+  document.getElementById('tab-portfolio').innerHTML = `
+    <div style="flex:1;overflow:auto;padding:12px 16px;display:flex;flex-direction:column;gap:12px;background:#0d1117">
+      <div style="display:flex;gap:10px;flex-wrap:wrap;padding:10px 14px;background:#161b22;border:1px solid #30363d;border-radius:10px">
+        <div style="background:#21262d;border-radius:7px;padding:7px 14px"><div style="font-size:9px;color:#6e7681;text-transform:uppercase;margin-bottom:2px">Total Deployed</div><div style="font-size:18px;font-weight:700;color:#39d353">₹${totalDeployed} Cr</div></div>
+        <div style="background:#21262d;border-radius:7px;padding:7px 14px"><div style="font-size:9px;color:#6e7681;text-transform:uppercase;margin-bottom:2px">Deals</div><div style="font-size:18px;font-weight:700;color:#58a6ff">${DEALS.length}</div></div>
+        <div style="background:#21262d;border-radius:7px;padding:7px 14px"><div style="font-size:9px;color:#6e7681;text-transform:uppercase;margin-bottom:2px">&#9679; Conservative</div><div style="font-size:18px;font-weight:700;color:#39d353">${safe}</div></div>
+        <div style="background:#21262d;border-radius:7px;padding:7px 14px"><div style="font-size:9px;color:#6e7681;text-transform:uppercase;margin-bottom:2px">&#9679; Within Range</div><div style="font-size:18px;font-weight:700;color:#d29922">${watch}</div></div>
+        <div style="background:#21262d;border-radius:7px;padding:7px 14px"><div style="font-size:9px;color:#6e7681;text-transform:uppercase;margin-bottom:2px">&#9679; Aggressive</div><div style="font-size:18px;font-weight:700;color:#f85149">${risk}</div></div>
+        <div style="background:#21262d;border-radius:7px;padding:7px 14px;flex:1;min-width:200px"><div style="font-size:9px;color:#6e7681;margin-bottom:3px">Residential vs KF H2 2025 sale price · Commercial vs office transaction comps</div></div>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(480px,1fr));gap:10px">${cards}</div>
+    </div>`;
+}
+
+// ── Render Office Intel tab ───────────────────────────────────────────────
+function renderOffice(DEALS_DATA, ALL, OFFICE_TXNS, REIT_VALS) {
+  const offDeals = (DEALS_DATA || []).filter(d => d.type === 'Commercial');
+
+  // Build sidebar HTML
+  const sidebarItems = offDeals.map((d, i) => {
+    const px = d.inrSqftUnsold || d.inrSqftSold;
+    const uCol = d.unsoldPct > 70 ? '#f85149' : d.unsoldPct > 40 ? '#d29922' : '#39d353';
+    return `<div class="od-item" id="od-item-${i}" onclick="selectOfficeDeal(${i})" style="padding:12px 14px;border-bottom:1px solid #30363d;cursor:pointer;transition:background 0.15s">
+      <div style="font-weight:600;font-size:12px;color:#e6edf3;margin-bottom:3px">${d.project}</div>
+      <div style="font-size:10px;color:#8b949e;margin-bottom:6px">${d.developer.split(' ')[0]} · ${d.city} · ${d.microMarket}</div>
+      <div style="display:flex;gap:8px;font-size:10px">
+        <span style="color:#bc8cff;font-weight:600">₹${d.dealSize}Cr</span>
+        <span style="color:#6e7681">·</span>
+        <span style="color:#8b949e">${px ? '₹' + px.toLocaleString('en-IN') + '/sqft' : 'No price'}</span>
+        <span style="color:#6e7681">·</span>
+        <span style="color:${uCol}">Unsold ${d.unsoldPct}%</span>
+      </div>
+    </div>`;
+  }).join('');
+
+  document.getElementById('tab-office').innerHTML = `
+    <div style="display:flex;flex:1;overflow:hidden;background:#0d1117">
+
+      <!-- LEFT SIDEBAR -->
+      <div style="width:280px;flex-shrink:0;border-right:1px solid #30363d;display:flex;flex-direction:column;overflow:hidden;background:#161b22">
+        <div style="padding:10px 14px;border-bottom:1px solid #30363d;background:#21262d;flex-shrink:0">
+          <div style="font-size:11px;font-weight:600;color:#e6edf3">Commercial Deals</div>
+          <div style="font-size:10px;color:#6e7681;margin-top:2px">${offDeals.length} deals · Click to explore</div>
+        </div>
+        <div style="overflow-y:auto;flex:1">${sidebarItems || '<div style="padding:20px;color:#6e7681;font-size:12px">No commercial deals found</div>'}</div>
+        
+        <!-- Market overview at bottom of sidebar -->
+        <div style="border-top:1px solid #30363d;padding:10px 14px;background:#21262d;flex-shrink:0">
+          <div style="font-size:9px;color:#6e7681;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:6px">Market Overview</div>
+          <div style="display:flex;justify-content:space-between;margin-bottom:4px">
+            <span style="font-size:10px;color:#8b949e">Office Txns</span>
+            <span style="font-size:10px;font-weight:600;color:#58a6ff">${OFFICE_TXNS.length}</span>
+          </div>
+          <div style="display:flex;justify-content:space-between;margin-bottom:4px">
+            <span style="font-size:10px;color:#8b949e">REIT Parks</span>
+            <span style="font-size:10px;font-weight:600;color:#bc8cff">${REIT_VALS.length}</span>
+          </div>
+          <div style="display:flex;justify-content:space-between">
+            <span style="font-size:10px;color:#8b949e">KF Markets</span>
+            <span style="font-size:10px;font-weight:600;color:#39d353">${ALL.filter(r=>r.asset==='Office').length}</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT PANEL -->
+      <div id="office-detail" style="flex:1;overflow-y:auto;padding:16px;">
+        <div style="text-align:center;color:#30363d">
+          <div style="font-size:40px;margin-bottom:12px">🏢</div>
+          <div style="font-size:14px;color:#6e7681">Select a deal from the left to see details</div>
+        </div>
+      </div>
+    </div>`;
+
+  // Store data for detail view
+  window._DEALS = DEALS_DATA;
+  window._OFF_ALL = ALL;
+  window._OFF_TXNS = OFFICE_TXNS;
+  window._OFF_REIT = REIT_VALS;
+
+  // Auto-select first deal
+  if (offDeals.length > 0) setTimeout(() => selectOfficeDeal(0), 100);
+}
+
+function selectOfficeDeal(i) {
+  const DEALS = window._DEALS || [];
+  const offDeals = DEALS.filter(d => d.type === 'Commercial');
+  const d = offDeals[i];
+  if (!d) return;
+
+  // Highlight selected
+  document.querySelectorAll('.od-item').forEach((el, j) => {
+    el.style.background = j === i ? '#21262d' : 'transparent';
+    el.style.borderLeft = j === i ? '3px solid #58a6ff' : '3px solid transparent';
+  });
+
+  const ALL = window._OFF_ALL || [];
+  const OFFICE_TXNS = window._OFF_TXNS || [];
+  const REIT_VALS = window._OFF_REIT || [];
+  const px = d.inrSqftUnsold || d.inrSqftSold;
+  const basis = d.inrSqftUnsold ? 'unsold assumption' : 'sold price';
+
+  // KF office rentals for this city
+  const kfRents = ALL.filter(r => r.asset === 'Office' && r.source === 'Knight Frank' && r.city === d.city);
+
+  // Nearby office transactions in same city
+  const cityN = c => c.toLowerCase().replace('bengaluru','bangalore').replace(' ncr','').trim();
+  const nearbyTxns = OFFICE_TXNS.filter(t => cityN(t.city) === cityN(d.city));
+
+  // REIT parks in same city  
+  const nearbyREIT = REIT_VALS.filter(p => cityN(p.city) === cityN(d.city));
+
+  // Verdict
+  let verdict = '', verdictCol = '#8b949e';
+  if (px && nearbyTxns.length) {
+    const prices = nearbyTxns.map(t => t.inrSqft).filter(Boolean);
+    const lo = Math.min(...prices), hi = Math.max(...prices);
+    if (px < lo) {
+      verdict = `Deal assumption (₹${px.toLocaleString('en-IN')}/sqft) is ${Math.round((lo-px)/lo*100)}% below the lowest office transaction in ${d.city}. Priced below the market range.`;
+      verdictCol = '#39d353';
+    } else if (px > hi) {
+      verdict = `Deal assumption (₹${px.toLocaleString('en-IN')}/sqft) is ${Math.round((px-hi)/hi*100)}% above the highest office transaction in ${d.city}. Priced above the market range.`;
+      verdictCol = '#f85149';
+    } else {
+      verdict = `Deal assumption (₹${px.toLocaleString('en-IN')}/sqft) sits within the range of office transactions in ${d.city} (₹${lo.toLocaleString('en-IN')} – ₹${hi.toLocaleString('en-IN')}). Priced within the market range.`;
+      verdictCol = '#d29922';
+    }
+  }
+
+  // KF rent trend chart data
+  const rentRows = kfRents.slice(0,8).map(r => {
+    const h125 = r.periods['H1 2025']?.avg, h225 = r.periods['H2 2025']?.avg;
+    const h123 = r.periods['H1 2023']?.avg;
+    const trend = h225 && h123 ? (h225 > h123 ? '↑' : h225 < h123 ? '↓' : '→') : '—';
+    const tCol = trend==='↑'?'#39d353':trend==='↓'?'#f85149':'#6e7681';
+    const cCol = r.cagr>0.08?'#39d353':r.cagr>0.03?'#d29922':'#f85149';
+    // Mini sparkline using div widths
+    const vals = ['H1 2023','H2 2023','H1 2024','H2 2024','H1 2025','H2 2025'].map(p => r.periods[p]?.avg || 0);
+    const maxV = Math.max(...vals);
+    const spark = vals.map(v => `<div style="width:${maxV?Math.round(v/maxV*40):0}px;height:6px;background:#58a6ff;border-radius:1px;opacity:${v?0.4+v/maxV*0.6:0.1}"></div>`).join('');
+    return `<tr>
+      <td style="padding:5px 8px;border-bottom:1px solid #30363d;color:#e6edf3">${r.market}</td>
+      <td style="padding:5px 8px;border-bottom:1px solid #30363d;font-family:monospace">₹${r.periods['H1 2023']?.avg||'—'}</td>
+      <td style="padding:5px 8px;border-bottom:1px solid #30363d;font-family:monospace;color:#58a6ff">₹${r.periods['H2 2025']?.avg||'—'}</td>
+      <td style="padding:5px 8px;border-bottom:1px solid #30363d"><div style="display:flex;gap:2px;align-items:flex-end">${spark}</div></td>
+      <td style="padding:5px 8px;border-bottom:1px solid #30363d;font-weight:700;color:${tCol}">${trend}</td>
+      <td style="padding:5px 8px;border-bottom:1px solid #30363d;font-family:monospace;color:${cCol};font-weight:600">${r.cagr?(r.cagr*100).toFixed(1)+'%':'—'}</td>
+    </tr>`;
+  }).join('');
+
+  // Transaction rows
+  const txnRows = nearbyTxns.slice(0,8).map(t => {
+    const yStr = t.impliedYield || '';
+    let yCol = '#8b949e';
+    try { const y = parseFloat(yStr.split('%')[0]); yCol = y<7.5?'#39d353':y<9?'#d29922':'#f85149'; } catch(e) {}
+    const isBetter = px && t.inrSqft && t.inrSqft < px;
+    return `<tr>
+      <td style="padding:5px 8px;border-bottom:1px solid #30363d;color:#6e7681;font-size:10px">${t.quarter}</td>
+      <td style="padding:5px 8px;border-bottom:1px solid #30363d;color:#e6edf3">${t.property.slice(0,35)}</td>
+      <td style="padding:5px 8px;border-bottom:1px solid #30363d;color:#8b949e">${t.microMarket}</td>
+      <td style="padding:5px 8px;border-bottom:1px solid #30363d;font-family:monospace;${isBetter?'color:#f85149':'color:#39d353'}">${t.inrSqft?'₹'+t.inrSqft.toLocaleString('en-IN'):'—'}</td>
+      <td style="padding:5px 8px;border-bottom:1px solid #30363d;color:${yCol};font-weight:600;font-size:10px">${yStr||'—'}</td>
+      <td style="padding:5px 8px;border-bottom:1px solid #30363d;color:#6e7681;font-size:10px">${t.buyer.slice(0,20)}</td>
+    </tr>`;
+  }).join('');
+
+  // REIT rows
+  const reitRows = nearbyREIT.map(p => {
+    const chg = p.val2023&&p.val2025 ? ((p.val2025-p.val2023)/p.val2023*100).toFixed(0) : null;
+    const cCol = chg ? (chg>0?'#39d353':'#f85149') : '#6e7681';
+    return `<tr>
+      <td style="padding:5px 8px;border-bottom:1px solid #30363d;color:#e6edf3;font-weight:500">${p.park}</td>
+      <td style="padding:5px 8px;border-bottom:1px solid #30363d;color:#8b949e">${p.microMarket}</td>
+      <td style="padding:5px 8px;border-bottom:1px solid #30363d;font-family:monospace">${p.inr2023?'₹'+p.inr2023.toLocaleString('en-IN'):'—'}</td>
+      <td style="padding:5px 8px;border-bottom:1px solid #30363d;font-family:monospace">${p.inr2024?'₹'+p.inr2024.toLocaleString('en-IN'):'—'}</td>
+      <td style="padding:5px 8px;border-bottom:1px solid #30363d;font-family:monospace;color:#58a6ff">${p.inr2025?'₹'+p.inr2025.toLocaleString('en-IN'):'—'}</td>
+      <td style="padding:5px 8px;border-bottom:1px solid #30363d;font-weight:600;color:${cCol}">${chg?chg+'%':'—'}</td>
+    </tr>`;
+  }).join('');
+
+  const totalSqft = (d.sqftSold + d.sqftUnsold);
+
+  document.getElementById('office-detail').innerHTML = `
+    <div style="width:100%;max-width:900px">
+
+      <!-- Deal Header -->
+      <div style="background:#161b22;border:1px solid #30363d;border-radius:10px;padding:16px 20px;margin-bottom:12px">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:10px">
+          <div>
+            <div style="font-size:18px;font-weight:700;color:#e6edf3;margin-bottom:4px">${d.project}</div>
+            <div style="font-size:12px;color:#8b949e">${d.developer} · ${d.city} · ${d.microMarket} · ${d.region}</div>
+          </div>
+          <div style="text-align:right">
+            <div style="font-size:22px;font-weight:700;color:#bc8cff">₹${d.dealSize} Cr</div>
+            <div style="font-size:10px;color:#6e7681">Fund deployed</div>
+          </div>
+        </div>
+        <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:14px">
+          <div style="background:#21262d;border-radius:7px;padding:8px 14px">
+            <div style="font-size:9px;color:#6e7681;text-transform:uppercase;margin-bottom:2px">Deal ₹/sqft</div>
+            <div style="font-size:16px;font-weight:700;color:#e6edf3">${px ? '₹'+px.toLocaleString('en-IN') : '—'}</div>
+            <div style="font-size:9px;color:#6e7681;margin-top:1px">${basis}</div>
+          </div>
+          <div style="background:#21262d;border-radius:7px;padding:8px 14px">
+            <div style="font-size:9px;color:#6e7681;text-transform:uppercase;margin-bottom:2px">Total Sqft</div>
+            <div style="font-size:16px;font-weight:700;color:#e6edf3">${(totalSqft/1e5).toFixed(1)}L</div>
+          </div>
+          <div style="background:#21262d;border-radius:7px;padding:8px 14px">
+            <div style="font-size:9px;color:#6e7681;text-transform:uppercase;margin-bottom:2px">Unsold</div>
+            <div style="font-size:16px;font-weight:700;color:${d.unsoldPct>70?'#f85149':d.unsoldPct>40?'#d29922':'#39d353'}">${d.unsoldPct}%</div>
+          </div>
+          <div style="background:#21262d;border-radius:7px;padding:8px 14px">
+            <div style="font-size:9px;color:#6e7681;text-transform:uppercase;margin-bottom:2px">Unsold Revenue</div>
+            <div style="font-size:16px;font-weight:700;color:#58a6ff">${d.revUnsold ? '₹'+d.revUnsold+' Cr' : '—'}</div>
+          </div>
+          ${d.leaseRate ? `<div style="background:#21262d;border-radius:7px;padding:8px 14px">
+            <div style="font-size:9px;color:#6e7681;text-transform:uppercase;margin-bottom:2px">Lease Rate Assumption</div>
+            <div style="font-size:16px;font-weight:700;color:#39d353">${d.leaseRate} ₹/sqft</div>
+          </div>` : ''}
+        </div>
+        ${d.comments ? `<div style="margin-top:12px;padding:10px 12px;background:#21262d;border-radius:6px;font-size:11px;color:#8b949e;line-height:1.6"><b style="color:#e6edf3">Comments:</b> ${d.comments}</div>` : ''}
+      </div>
+
+      <!-- Verdict -->
+      ${verdict ? `<div style="background:#161b22;border:1px solid ${verdictCol}40;border-left:3px solid ${verdictCol};border-radius:10px;padding:12px 16px;margin-bottom:12px;font-size:12px;color:${verdictCol};line-height:1.6">
+        <b>Verdict:</b> ${verdict}
+      </div>` : ''}
+
+      <!-- KF Office Rentals -->
+      <div style="background:#161b22;border:1px solid #30363d;border-radius:10px;overflow:hidden;margin-bottom:12px">
+        <div style="padding:9px 14px;border-bottom:1px solid #30363d;background:#21262d;display:flex;justify-content:space-between;align-items:center">
+          <div>
+            <div style="font-size:12px;font-weight:600">Office Rental Rates — ${d.city}</div>
+            <div style="font-size:10px;color:#6e7681">Knight Frank · H1 2023 → H2 2025 · INR/sqft/month</div>
+          </div>
+          <span style="background:#1f3a5e;color:#58a6ff;padding:2px 7px;border-radius:3px;font-size:9px;font-weight:600">Knight Frank</span>
+        </div>
+        ${kfRents.length ? `<div style="overflow:auto;max-height:240px"><table style="width:100%;border-collapse:collapse;font-size:11px;color:#e6edf3">
+          <thead><tr style="background:#21262d;position:sticky;top:0">
+            <th style="padding:5px 8px;text-align:left;font-size:9px;color:#6e7681;text-transform:uppercase">Micro Market</th>
+            <th style="padding:5px 8px;text-align:left;font-size:9px;color:#6e7681;text-transform:uppercase">H1 2023</th>
+            <th style="padding:5px 8px;text-align:left;font-size:9px;color:#6e7681;text-transform:uppercase">H2 2025</th>
+            <th style="padding:5px 8px;text-align:left;font-size:9px;color:#6e7681;text-transform:uppercase">Trend</th>
+            <th style="padding:5px 8px;text-align:left;font-size:9px;color:#6e7681;text-transform:uppercase">Direction</th>
+            <th style="padding:5px 8px;text-align:left;font-size:9px;color:#6e7681;text-transform:uppercase">CAGR (3yr)</th>
+          </tr></thead>
+          <tbody>${rentRows}</tbody>
+        </table></div>` : `<div style="padding:16px;color:#6e7681;font-size:12px">No KF rental data for ${d.city}</div>`}
+      </div>
+
+      <!-- Nearby Transactions -->
+      <div style="background:#161b22;border:1px solid #30363d;border-radius:10px;overflow:hidden;margin-bottom:12px">
+        <div style="padding:9px 14px;border-bottom:1px solid #30363d;background:#21262d;display:flex;justify-content:space-between;align-items:center">
+          <div>
+            <div style="font-size:12px;font-weight:600">Office Transactions — ${d.city}</div>
+            <div style="font-size:10px;color:#6e7681">Institutional deals · ${nearbyTxns.length} found · ${px?'Red = above your deal price':''}${px?', Green = below':''}  </div>
+          </div>
+          <span style="background:#3d2a1f;color:#f78166;padding:2px 7px;border-radius:3px;font-size:9px;font-weight:600">Primary Research</span>
+        </div>
+        ${nearbyTxns.length ? `<div style="overflow:auto;max-height:240px"><table style="width:100%;border-collapse:collapse;font-size:11px;color:#e6edf3">
+          <thead><tr style="background:#21262d;position:sticky;top:0">
+            <th style="padding:5px 8px;text-align:left;font-size:9px;color:#6e7681;text-transform:uppercase">Quarter</th>
+            <th style="padding:5px 8px;text-align:left;font-size:9px;color:#6e7681;text-transform:uppercase">Property</th>
+            <th style="padding:5px 8px;text-align:left;font-size:9px;color:#6e7681;text-transform:uppercase">Micro Market</th>
+            <th style="padding:5px 8px;text-align:left;font-size:9px;color:#6e7681;text-transform:uppercase">₹/sqft</th>
+            <th style="padding:5px 8px;text-align:left;font-size:9px;color:#6e7681;text-transform:uppercase">Yield</th>
+            <th style="padding:5px 8px;text-align:left;font-size:9px;color:#6e7681;text-transform:uppercase">Buyer</th>
+          </tr></thead>
+          <tbody>${txnRows}</tbody>
+        </table></div>` : `<div style="padding:16px;color:#6e7681;font-size:12px">No office transactions found for ${d.city}</div>`}
+      </div>
+
+      <!-- REIT Parks -->
+      ${nearbyREIT.length ? `<div style="background:#161b22;border:1px solid #30363d;border-radius:10px;overflow:hidden;margin-bottom:12px">
+        <div style="padding:9px 14px;border-bottom:1px solid #30363d;background:#21262d;display:flex;justify-content:space-between;align-items:center">
+          <div>
+            <div style="font-size:12px;font-weight:600">REIT Park Valuations — ${d.city}</div>
+            <div style="font-size:10px;color:#6e7681">Institutional quality benchmark · 2023 → 2025</div>
+          </div>
+          <span style="background:#2d2540;color:#bc8cff;padding:2px 7px;border-radius:3px;font-size:9px;font-weight:600">REIT Annual Reports</span>
+        </div>
+        <div style="overflow:auto;max-height:220px"><table style="width:100%;border-collapse:collapse;font-size:11px;color:#e6edf3">
+          <thead><tr style="background:#21262d;position:sticky;top:0">
+            <th style="padding:5px 8px;text-align:left;font-size:9px;color:#6e7681;text-transform:uppercase">Park</th>
+            <th style="padding:5px 8px;text-align:left;font-size:9px;color:#6e7681;text-transform:uppercase">Micro Market</th>
+            <th style="padding:5px 8px;text-align:left;font-size:9px;color:#6e7681;text-transform:uppercase">₹/sqft 2023</th>
+            <th style="padding:5px 8px;text-align:left;font-size:9px;color:#6e7681;text-transform:uppercase">₹/sqft 2024</th>
+            <th style="padding:5px 8px;text-align:left;font-size:9px;color:#6e7681;text-transform:uppercase">₹/sqft 2025</th>
+            <th style="padding:5px 8px;text-align:left;font-size:9px;color:#6e7681;text-transform:uppercase">Change</th>
+          </tr></thead>
+          <tbody>${reitRows}</tbody>
+        </table></div>
+      </div>` : ''}
+
+    </div>`;
+}
+
+// ── Render Warehouse tab ──────────────────────────────────────────────────
+function renderWarehouse(ALL) {
+  const kfWh = ALL.filter(r => r.asset === 'Warehouse' && r.source === 'Knight Frank');
+  const colWh = ALL.filter(r => r.asset === 'Warehouse' && r.source === 'Colliers India');
+  const cities = [...new Set([...kfWh, ...colWh].map(r => r.city))].sort();
+
+  window._WH_KF = kfWh;
+  window._WH_COL = colWh;
+  window._WH_CITIES = cities;
+
+  const cityBtns = cities.map((c, i) =>
+    `<div class="wh-city-btn" onclick="selectWarehouseCity('${c}',this)" style="padding:11px 14px;cursor:pointer;border-bottom:1px solid #30363d;transition:background 0.15s;${i===0?'background:#21262d;border-left:3px solid #58a6ff;':'border-left:3px solid transparent;'}">
+      <div style="font-size:12px;font-weight:600;color:#e6edf3">${c}</div>
+      <div style="font-size:10px;color:#6e7681;margin-top:2px">
+        KF: ${kfWh.filter(r=>r.city===c).length} markets · 
+        Colliers: ${colWh.filter(r=>r.city===c).length} markets
+      </div>
+    </div>`
+  ).join('');
+
+  document.getElementById('tab-warehouse').innerHTML = `
+    <div style="display:flex;flex:1;overflow:hidden;background:#0d1117">
+
+      <!-- LEFT SIDEBAR -->
+      <div style="width:220px;flex-shrink:0;border-right:1px solid #30363d;display:flex;flex-direction:column;overflow:hidden;background:#161b22">
+        <div style="padding:10px 14px;border-bottom:1px solid #30363d;background:#21262d;flex-shrink:0">
+          <div style="font-size:11px;font-weight:600;color:#e6edf3">Cities</div>
+          <div style="font-size:10px;color:#6e7681;margin-top:2px">Select to explore</div>
+        </div>
+        <div style="overflow-y:auto;flex:1">${cityBtns}</div>
+        <div style="border-top:1px solid #30363d;padding:10px 14px;background:#21262d;flex-shrink:0">
+          <div style="display:flex;gap:8px;margin-bottom:5px">
+            <span style="background:#1f3a5e;color:#58a6ff;padding:2px 7px;border-radius:3px;font-size:9px;font-weight:600">Knight Frank</span>
+            <span style="background:#1f3d2e;color:#39d353;padding:2px 7px;border-radius:3px;font-size:9px;font-weight:600">Colliers</span>
+          </div>
+          <div style="font-size:9px;color:#6e7681">H2 2025 · INR/sqft/month</div>
+        </div>
+      </div>
+
+      <!-- RIGHT PANEL -->
+      <div style="flex:1;display:flex;flex-direction:column;overflow:hidden;background:#0d1117">
+        <!-- Top bar with compare toggle -->
+        <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 14px;border-bottom:1px solid #30363d;background:#161b22;flex-shrink:0">
+          <div style="font-size:11px;color:#6e7681" id="wh-detail-title">Select a city from the left</div>
+          <button onclick="showWhCompare()" style="background:#21262d;border:1px solid #30363d;border-radius:6px;padding:4px 12px;color:#58a6ff;font-size:10px;font-weight:600;cursor:pointer">⇌ Compare All Cities</button>
+        </div>
+        <div id="wh-detail" style="flex:1;overflow-y:auto;padding:16px;background:#0d1117">
+          <div style="display:flex;align-items:center;justify-content:center;height:200px;color:#30363d">
+            <div style="text-align:center">
+              <div style="font-size:36px;margin-bottom:10px">🏭</div>
+              <div style="font-size:13px;color:#6e7681">Select a city to explore warehouse rates</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>`;
+
+  // Auto-select first city
+  if (cities.length > 0) setTimeout(() => {
+    const firstBtn = document.querySelector('.wh-city-btn');
+    if (firstBtn) selectWarehouseCity(cities[0], firstBtn);
+  }, 100);
+}
+
+function selectWarehouseCity(city, btn) {
+  // Highlight selected
+  document.getElementById('wh-detail-title').textContent = city;
+  document.querySelectorAll('.wh-city-btn').forEach(el => {
+    el.style.background = 'transparent';
+    el.style.borderLeft = '3px solid transparent';
+  });
+  if (btn) { btn.style.background = '#21262d'; btn.style.borderLeft = '3px solid #58a6ff'; }
+
+  const kfWh = (window._WH_KF || []).filter(r => r.city === city);
+  const colWh = (window._WH_COL || []).filter(r => r.city === city);
+
+  // Compute city-level ranges
+  const kfVals = kfWh.map(r => r.periods['H2 2025']?.avg).filter(Boolean);
+  const colVals = colWh.map(r => {
+    const mn = r.periods['H2 2025']?.min || r.periods['H1 2025']?.min;
+    const mx = r.periods['H2 2025']?.max || r.periods['H1 2025']?.max;
+    return mn && mx ? (mn+mx)/2 : null;
+  }).filter(Boolean);
+
+  const kfLo = kfVals.length ? Math.min(...kfVals) : null;
+  const kfHi = kfVals.length ? Math.max(...kfVals) : null;
+  const kfAvg = kfVals.length ? Math.round(kfVals.reduce((a,b)=>a+b,0)/kfVals.length) : null;
+  const colLo = colVals.length ? Math.min(...colVals) : null;
+  const colHi = colVals.length ? Math.max(...colVals) : null;
+  const colAvg = colVals.length ? Math.round(colVals.reduce((a,b)=>a+b,0)/colVals.length) : null;
+
+  // Overall range for bar scaling
+  const allVals = [...kfVals, ...colVals];
+  const overallMax = allVals.length ? Math.max(...allVals) * 1.1 : 100;
+
+  // KF trend data (city average per period)
+  const PERIODS_LIST = ['H1 2023','H2 2023','H1 2024','H2 2024','H1 2025','H2 2025'];
+  const PERIOD_LABELS = ["H1'23","H2'23","H1'24","H2'24","H1'25","H2'25"];
+  const trendVals = PERIODS_LIST.map(p => {
+    const vs = kfWh.map(r => r.periods[p]?.avg).filter(Boolean);
+    return vs.length ? Math.round(vs.reduce((a,b)=>a+b,0)/vs.length) : null;
+  });
+  const trendMax = Math.max(...trendVals.filter(Boolean)) * 1.15;
+  const trendMin = Math.min(...trendVals.filter(Boolean)) * 0.85;
+  const trendRange = trendMax - trendMin;
+
+  // SVG trend line
+  const svgW = 500, svgH = 80;
+  const pts = trendVals.map((v, i) => {
+    if (!v) return null;
+    const x = (i / (PERIODS_LIST.length-1)) * (svgW-40) + 20;
+    const y = svgH - 10 - ((v - trendMin) / trendRange) * (svgH-20);
+    return {x, y, v};
+  }).filter(Boolean);
+
+  const polyline = pts.map((p,i) => `${i===0?'M':'L'}${p.x},${p.y}`).join(' ');
+  const area = `M${pts[0].x},${svgH-5} ` + pts.map(p=>`L${p.x},${p.y}`).join(' ') + ` L${pts[pts.length-1].x},${svgH-5} Z`;
+  const firstVal = trendVals.find(v=>v);
+  const lastVal = [...trendVals].reverse().find(v=>v);
+  const trendUp = lastVal > firstVal;
+  const trendCol = trendUp ? '#39d353' : lastVal < firstVal ? '#f85149' : '#d29922';
+  const trendLabel = trendUp ? `↑ Rising ${Math.round((lastVal-firstVal)/firstVal*100)}% over 3yr` : lastVal < firstVal ? `↓ Falling ${Math.round((firstVal-lastVal)/firstVal*100)}% over 3yr` : '→ Flat over 3yr';
+
+  const dotLabels = pts.map(p => `
+    <circle cx="${p.x}" cy="${p.y}" r="3" fill="${trendCol}" stroke="#0d1117" stroke-width="1.5"/>
+    <text x="${p.x}" y="${p.y-6}" text-anchor="middle" font-size="8" fill="#8b949e">₹${p.v}</text>
+  `).join('');
+
+  const xLabels = PERIOD_LABELS.map((l,i) => {
+    const x = (i/(PERIODS_LIST.length-1))*(svgW-40)+20;
+    return `<text x="${x}" y="${svgH}" text-anchor="middle" font-size="8" fill="#6e7681">${l}</text>`;
+  }).join('');
+
+  const trendSVG = `<svg width="100%" viewBox="0 0 ${svgW} ${svgH+10}" xmlns="http://www.w3.org/2000/svg">
+    <defs><linearGradient id="wh-grad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="${trendCol}" stop-opacity="0.3"/>
+      <stop offset="100%" stop-color="${trendCol}" stop-opacity="0.02"/>
+    </linearGradient></defs>
+    <path d="${area}" fill="url(#wh-grad)"/>
+    <path d="${polyline}" fill="none" stroke="${trendCol}" stroke-width="2" stroke-linejoin="round"/>
+    ${dotLabels}${xLabels}
+  </svg>`;
+
+  // Micro-market bars
+  const allMkts = [...new Set([...kfWh.map(r=>r.market), ...colWh.map(r=>r.market)])].sort();
+  const mktBars = allMkts.map(mkt => {
+    const kf = kfWh.find(r=>r.market===mkt);
+    const col = colWh.find(r=>r.market===mkt);
+    const kfA = kf?.periods['H2 2025']?.avg;
+    const kfMn = kf?.periods['H2 2025']?.min;
+    const kfMx = kf?.periods['H2 2025']?.max;
+    const colMn = col?.periods['H2 2025']?.min || col?.periods['H1 2025']?.min;
+    const colMx = col?.periods['H2 2025']?.max || col?.periods['H1 2025']?.max;
+    const colMid = colMn&&colMx ? (colMn+colMx)/2 : null;
+
+    const kfBarW = kfA ? Math.round(kfA/overallMax*100) : 0;
+    const colBarW = colMid ? Math.round(colMid/overallMax*100) : 0;
+    const kfRangeW = kfMn&&kfMx ? Math.round((kfMx-kfMn)/overallMax*100) : 0;
+    const kfRangeL = kfMn ? Math.round(kfMn/overallMax*100) : 0;
+    const colRangeW = colMn&&colMx ? Math.round((colMx-colMn)/overallMax*100) : 0;
+    const colRangeL = colMn ? Math.round(colMn/overallMax*100) : 0;
+
+    return `<div style="margin-bottom:14px;cursor:pointer;padding:6px;border-radius:6px;transition:background 0.15s" onmouseover="this.style.background='#21262d'" onmouseout="this.style.background='transparent'" data-city="${city}" data-mkt="${mkt}" onclick="showMktChart(this.dataset.city, this.dataset.mkt)">
+      <div style="font-size:11px;color:#e6edf3;font-weight:500;margin-bottom:5px">${mkt} <span style="font-size:9px;color:#30363d">↗ click for trend</span>
+        ${kf?.cagr ? `<span style="font-size:9px;color:${kf.cagr>0.08?'#39d353':kf.cagr>0.02?'#d29922':'#f85149'};font-weight:600;margin-left:6px">CAGR ${(kf.cagr*100).toFixed(1)}%</span>` : ''}
+      </div>
+      ${kfA ? `<div style="display:flex;align-items:center;gap:8px;margin-bottom:4px">
+        <div style="width:50px;font-size:9px;color:#58a6ff;text-align:right;flex-shrink:0">KF</div>
+        <div style="flex:1;position:relative;height:16px;background:#21262d;border-radius:3px;overflow:hidden">
+          <div style="position:absolute;left:${kfRangeL}%;width:${kfRangeW}%;height:100%;background:#1f3a5e;border-radius:3px"></div>
+          <div style="position:absolute;left:0;width:${kfBarW}%;height:100%;background:#58a6ff;border-radius:3px;opacity:0.8"></div>
+        </div>
+        <div style="font-size:10px;color:#58a6ff;font-family:monospace;width:90px;flex-shrink:0">₹${kfMn||''}${kfMx?'–₹'+kfMx:''}/sqft</div>
+      </div>` : ''}
+      ${colMid ? `<div style="display:flex;align-items:center;gap:8px">
+        <div style="width:50px;font-size:9px;color:#39d353;text-align:right;flex-shrink:0">Colliers</div>
+        <div style="flex:1;position:relative;height:16px;background:#21262d;border-radius:3px;overflow:hidden">
+          <div style="position:absolute;left:${colRangeL}%;width:${colRangeW}%;height:100%;background:#1f3d2e;border-radius:3px"></div>
+          <div style="position:absolute;left:0;width:${colBarW}%;height:100%;background:#39d353;border-radius:3px;opacity:0.8"></div>
+        </div>
+        <div style="font-size:10px;color:#39d353;font-family:monospace;width:90px;flex-shrink:0">₹${colMn||''}${colMx?'–₹'+colMx:''}/sqft</div>
+      </div>` : ''}
+    </div>`;
+  }).join('');
+
+  // Source divergence summary
+  let divergenceHtml = '';
+  if (kfAvg && colAvg) {
+    const diff = Math.round(Math.abs(kfAvg - colAvg));
+    const pct = Math.round(diff/Math.min(kfAvg,colAvg)*100);
+    const higher = kfAvg > colAvg ? 'Knight Frank' : 'Colliers';
+    const higherCol = kfAvg > colAvg ? '#58a6ff' : '#39d353';
+    divergenceHtml = `<div style="background:#21262d;border-radius:8px;padding:10px 14px;margin-bottom:12px;display:flex;gap:16px;align-items:center;flex-wrap:wrap">
+      <div><div style="font-size:9px;color:#6e7681;text-transform:uppercase;margin-bottom:2px">Source Divergence</div>
+        <div style="font-size:13px;font-weight:700;color:${pct>15?'#f85149':'#d29922'}">₹${diff}/sqft (${pct}%)</div>
+        <div style="font-size:10px;color:#8b949e"><span style="color:${higherCol}">${higher}</span> is higher</div>
+      </div>
+      <div><div style="font-size:9px;color:#6e7681;text-transform:uppercase;margin-bottom:2px">KF City Avg</div>
+        <div style="font-size:13px;font-weight:700;color:#58a6ff">₹${kfAvg}/sqft</div>
+      </div>
+      <div><div style="font-size:9px;color:#6e7681;text-transform:uppercase;margin-bottom:2px">Colliers City Avg</div>
+        <div style="font-size:13px;font-weight:700;color:#39d353">₹${colAvg}/sqft</div>
+      </div>
+      <div style="flex:1;font-size:10px;color:#6e7681;min-width:160px">
+        ${pct>15?'⚠ Large divergence — use conservative (lower) estimate for underwriting':'✓ Sources broadly aligned — market pricing is consistent'}
+      </div>
+    </div>`;
+  }
+
+  document.getElementById('wh-detail').innerHTML = `
+    <div style="max-width:860px">
+
+      <!-- City Header -->
+      <div style="margin-bottom:16px">
+        <div style="font-size:20px;font-weight:700;color:#e6edf3;margin-bottom:4px">🏭 ${city}</div>
+        <div style="font-size:11px;color:#8b949e">${kfWh.length} KF micro-markets · ${colWh.length} Colliers locations · Grade A warehousing</div>
+      </div>
+
+      <!-- Source Divergence -->
+      ${divergenceHtml}
+
+      <!-- Deal Check Tool -->
+      <div style="background:#161b22;border:1px solid #30363d;border-radius:10px;padding:14px 16px;margin-bottom:12px">
+        <div style="font-size:12px;font-weight:600;color:#e6edf3;margin-bottom:10px">⚡ Deal Underwriting Check</div>
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+          <div style="display:flex;align-items:center;gap:8px">
+            <span style="font-size:11px;color:#8b949e">Your rent assumption:</span>
+            <div style="display:flex;align-items:center;background:#21262d;border:1px solid #30363d;border-radius:6px;overflow:hidden">
+              <span style="padding:6px 10px;font-size:11px;color:#6e7681;border-right:1px solid #30363d">₹</span>
+              <input id="wh-check-input" type="number" placeholder="e.g. 28" 
+                style="background:none;border:none;outline:none;color:#e6edf3;font-size:12px;padding:6px 10px;width:100px"
+                oninput="runWhCheck(${JSON.stringify(city)}, ${JSON.stringify(kfLo)}, ${JSON.stringify(kfHi)}, ${JSON.stringify(kfAvg)}, ${JSON.stringify(colLo)}, ${JSON.stringify(colHi)}, ${JSON.stringify(colAvg)}, ${JSON.stringify(allMkts)})">
+              <span style="padding:6px 10px;font-size:10px;color:#6e7681;border-left:1px solid #30363d">/sqft/mo</span>
+            </div>
+          </div>
+          <div id="wh-check-result" style="font-size:11px;color:#6e7681">← Type a rent to check against market</div>
+        </div>
+        <div id="wh-check-detail" style="margin-top:8px"></div>
+      </div>
+
+      <!-- Rent Trend -->
+      <div style="background:#161b22;border:1px solid #30363d;border-radius:10px;overflow:hidden;margin-bottom:12px">
+        <div style="padding:9px 14px;border-bottom:1px solid #30363d;background:#21262d;display:flex;justify-content:space-between;align-items:center">
+          <div>
+            <div style="font-size:12px;font-weight:600">Rent Trend — ${city}</div>
+            <div style="font-size:10px;color:#6e7681">Knight Frank city average · H1 2023 → H2 2025</div>
+          </div>
+          <span style="font-size:11px;font-weight:600;color:${trendCol}">${trendLabel}</span>
+        </div>
+        <div style="padding:12px 16px">${trendSVG}</div>
+      </div>
+
+      <!-- Micro-Market Bars -->
+      <div style="background:#161b22;border:1px solid #30363d;border-radius:10px;overflow:hidden">
+        <div style="padding:9px 14px;border-bottom:1px solid #30363d;background:#21262d">
+          <div style="font-size:12px;font-weight:600">Micro-Market Breakdown</div>
+          <div style="font-size:10px;color:#6e7681">Bars show full range · Bold bar = average · Sorted by market name</div>
+        </div>
+        <div style="padding:14px 16px;overflow-y:auto;max-height:420px">
+          ${mktBars || '<div style="color:#6e7681;font-size:12px">No micro-market data available</div>'}
+        </div>
+      </div>
+
+    </div>`;
+}
+
+function runWhCheck(city, kfLo, kfHi, kfAvg, colLo, colHi, colAvg, allMkts) {
+  const val = parseFloat(document.getElementById('wh-check-input')?.value);
+  const resultEl = document.getElementById('wh-check-result');
+  const detailEl = document.getElementById('wh-check-detail');
+  if (!val || isNaN(val)) {
+    resultEl.innerHTML = '<span style="color:#6e7681">← Type a rent to check against market</span>';
+    detailEl.innerHTML = '';
+    return;
+  }
+
+  // KF position
+  let kfPos, kfCol;
+  if (kfLo && kfHi) {
+    if (val < kfLo) { kfPos = `↓ ${Math.round((kfLo-val)/kfLo*100)}% below KF low (₹${kfLo})`; kfCol='#39d353'; }
+    else if (val > kfHi) { kfPos = `↑ ${Math.round((val-kfHi)/kfHi*100)}% above KF high (₹${kfHi})`; kfCol='#f85149'; }
+    else { kfPos = `Within KF range (₹${kfLo}–₹${kfHi})`; kfCol='#d29922'; }
+  } else { kfPos='No KF data'; kfCol='#6e7681'; }
+
+  // Colliers position  
+  let colPos, colCol;
+  if (colLo && colHi) {
+    if (val < colLo) { colPos = `↓ ${Math.round((colLo-val)/colLo*100)}% below Colliers low (₹${colLo})`; colCol='#39d353'; }
+    else if (val > colHi) { colPos = `↑ ${Math.round((val-colHi)/colHi*100)}% above Colliers high (₹${colHi})`; colCol='#f85149'; }
+    else { colPos = `Within Colliers range (₹${colLo}–₹${colHi})`; colCol='#d29922'; }
+  } else { colPos='No Colliers data'; colCol='#6e7681'; }
+
+  // Overall verdict
+  const isAggKF = val > (kfHi||0);
+  const isAggCol = val > (colHi||0);
+  let verdict, verdictCol;
+  if (isAggKF && isAggCol) { verdict='⚠ Aggressive — above both KF and Colliers market highs. High risk if developer cannot achieve this rent.'; verdictCol='#f85149'; }
+  else if (!isAggKF && !isAggCol) { verdict='✓ Conservative — below market highs on both sources. Good cushion for underwriting.'; verdictCol='#39d353'; }
+  else { verdict='~ Mixed — within range on one source but aggressive on another. Use lower benchmark for priced below market range.'; verdictCol='#d29922'; }
+
+  resultEl.innerHTML = `<span style="color:${verdictCol};font-weight:600">${verdict}</span>`;
+  detailEl.innerHTML = `<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:6px">
+    <div style="background:#21262d;border-radius:6px;padding:6px 12px;font-size:10px">
+      <span style="color:#58a6ff;font-weight:600">KF:</span> <span style="color:${kfCol}">${kfPos}</span>
+    </div>
+    <div style="background:#21262d;border-radius:6px;padding:6px 12px;font-size:10px">
+      <span style="color:#39d353;font-weight:600">Colliers:</span> <span style="color:${colCol}">${colPos}</span>
+    </div>
+  </div>`;
+}
+
+
+function showWhCompare() {
+  const kfWh = window._WH_KF || [];
+  const colWh = window._WH_COL || [];
+  const cities = window._WH_CITIES || [];
+
+  // Deselect all city buttons
+  document.querySelectorAll('.wh-city-btn').forEach(el => {
+    el.style.background = 'transparent';
+    el.style.borderLeft = '3px solid transparent';
+  });
+  document.getElementById('wh-detail-title').textContent = 'Cross-City Comparison';
+
+  // Build city stats
+  const cityStats = cities.map(city => {
+    const kf = kfWh.filter(r => r.city === city);
+    const col = colWh.filter(r => r.city === city);
+    const kfVals = kf.map(r => r.periods['H2 2025']?.avg).filter(Boolean);
+    const colVals = col.map(r => {
+      const mn = r.periods['H2 2025']?.min || r.periods['H1 2025']?.min;
+      const mx = r.periods['H2 2025']?.max || r.periods['H1 2025']?.max;
+      return mn && mx ? (mn+mx)/2 : null;
+    }).filter(Boolean);
+
+    const kfAvg = kfVals.length ? Math.round(kfVals.reduce((a,b)=>a+b,0)/kfVals.length) : null;
+    const kfLo = kfVals.length ? Math.min(...kfVals) : null;
+    const kfHi = kfVals.length ? Math.max(...kfVals) : null;
+    const colAvg = colVals.length ? Math.round(colVals.reduce((a,b)=>a+b,0)/colVals.length) : null;
+    const colLo = colVals.length ? Math.min(...colVals) : null;
+    const colHi = colVals.length ? Math.max(...colVals) : null;
+
+    // Best CAGR in city
+    const cagrVals = kf.map(r => r.cagr).filter(Boolean);
+    const avgCagr = cagrVals.length ? cagrVals.reduce((a,b)=>a+b,0)/cagrVals.length : null;
+
+    // Divergence
+    const div = kfAvg && colAvg ? Math.abs(kfAvg - colAvg) : null;
+    const divPct = div && colAvg ? Math.round(div/Math.min(kfAvg,colAvg)*100) : null;
+
+    return { city, kfAvg, kfLo, kfHi, colAvg, colLo, colHi, avgCagr, div, divPct,
+             mkts: kf.length, colMkts: col.length };
+  }).sort((a,b) => (b.kfAvg||0) - (a.kfAvg||0));
+
+  const overallMax = Math.max(...cityStats.map(c => Math.max(c.kfHi||0, c.colHi||0))) * 1.1;
+
+  // Sort options
+  const sortBtns = ['KF Rent','Colliers Rent','CAGR','Divergence'].map((s,i) =>
+    `<button onclick="sortWhCompare('${s}')" style="background:#21262d;border:1px solid #30363d;border-radius:4px;padding:3px 9px;color:#8b949e;font-size:10px;cursor:pointer">${s}</button>`
+  ).join('');
+
+  const rows = cityStats.map(c => {
+    const kfBarW = c.kfAvg ? Math.round(c.kfAvg/overallMax*100) : 0;
+    const colBarW = c.colAvg ? Math.round(c.colAvg/overallMax*100) : 0;
+    const kfRangeL = c.kfLo ? Math.round(c.kfLo/overallMax*100) : 0;
+    const kfRangeW = c.kfLo && c.kfHi ? Math.round((c.kfHi-c.kfLo)/overallMax*100) : 0;
+    const colRangeL = c.colLo ? Math.round(c.colLo/overallMax*100) : 0;
+    const colRangeW = c.colLo && c.colHi ? Math.round((c.colHi-c.colLo)/overallMax*100) : 0;
+    const cagrCol = c.avgCagr > 0.08 ? '#39d353' : c.avgCagr > 0.02 ? '#d29922' : '#f85149';
+    const divCol = c.divPct > 15 ? '#f85149' : c.divPct > 8 ? '#d29922' : '#39d353';
+
+    return `<div style="background:#161b22;border:1px solid #30363d;border-radius:10px;padding:14px 16px;cursor:pointer;transition:border-color 0.15s" 
+      onclick="selectWarehouseCity('${c.city}', null)"
+      onmouseover="this.style.borderColor='#58a6ff'" 
+      onmouseout="this.style.borderColor='#30363d'">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px">
+        <div>
+          <div style="font-size:14px;font-weight:700;color:#e6edf3">${c.city}</div>
+          <div style="font-size:10px;color:#6e7681;margin-top:2px">KF: ${c.mkts} markets · Colliers: ${c.colMkts} locations</div>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center">
+          ${c.avgCagr ? `<div style="text-align:center"><div style="font-size:9px;color:#6e7681;text-transform:uppercase">3yr CAGR</div><div style="font-size:14px;font-weight:700;color:${cagrCol}">${(c.avgCagr*100).toFixed(1)}%</div></div>` : ''}
+          ${c.divPct !== null ? `<div style="text-align:center"><div style="font-size:9px;color:#6e7681;text-transform:uppercase">Divergence</div><div style="font-size:14px;font-weight:700;color:${divCol}">₹${c.div}</div></div>` : ''}
+        </div>
+      </div>
+
+      <!-- KF Bar -->
+      ${c.kfAvg ? `<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">
+        <div style="width:55px;font-size:9px;color:#58a6ff;font-weight:600;text-align:right;flex-shrink:0">KF avg<br>₹${c.kfAvg}</div>
+        <div style="flex:1;position:relative;height:18px;background:#21262d;border-radius:4px;overflow:hidden">
+          <div style="position:absolute;left:${kfRangeL}%;width:${kfRangeW}%;height:100%;background:#1f3a5e;border-radius:4px"></div>
+          <div style="position:absolute;left:0;width:${kfBarW}%;height:100%;background:linear-gradient(to right,#1d4ed8,#58a6ff);border-radius:4px;opacity:0.85"></div>
+        </div>
+        <div style="font-size:9px;color:#6e7681;width:80px;flex-shrink:0">₹${c.kfLo||'?'}–₹${c.kfHi||'?'}</div>
+      </div>` : '<div style="font-size:10px;color:#30363d;margin-bottom:6px">No KF data</div>'}
+
+      <!-- Colliers Bar -->
+      ${c.colAvg ? `<div style="display:flex;align-items:center;gap:8px">
+        <div style="width:55px;font-size:9px;color:#39d353;font-weight:600;text-align:right;flex-shrink:0">Colliers<br>₹${c.colAvg}</div>
+        <div style="flex:1;position:relative;height:18px;background:#21262d;border-radius:4px;overflow:hidden">
+          <div style="position:absolute;left:${colRangeL}%;width:${colRangeW}%;height:100%;background:#1f3d2e;border-radius:4px"></div>
+          <div style="position:absolute;left:0;width:${colBarW}%;height:100%;background:linear-gradient(to right,#166534,#39d353);border-radius:4px;opacity:0.85"></div>
+        </div>
+        <div style="font-size:9px;color:#6e7681;width:80px;flex-shrink:0">₹${c.colLo||'?'}–₹${c.colHi||'?'}</div>
+      </div>` : '<div style="font-size:10px;color:#30363d">No Colliers data</div>'}
+
+    </div>`;
+  }).join('');
+
+  document.getElementById('wh-detail').innerHTML = `
+    <div style="max-width:860px">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex-wrap:wrap;gap:8px">
+        <div>
+          <div style="font-size:16px;font-weight:700;color:#e6edf3">All Cities — Warehouse Rates</div>
+          <div style="font-size:10px;color:#6e7681;margin-top:2px">Sorted by KF rent (high → low) · Click any city to drill down</div>
+        </div>
+        <div style="display:flex;gap:6px">${sortBtns}</div>
+      </div>
+      <div id="wh-compare-rows" style="display:flex;flex-direction:column;gap:10px">${rows}</div>
+    </div>`;
+}
+
+function sortWhCompare(key) {
+  // Re-render with different sort — just call showWhCompare with sort param
+  // Simple implementation: re-call showWhCompare
+  showWhCompare();
+}
+
+// ── Render Deals & Comps tab ──────────────────────────────────────────────
+function renderDeals(DEALS, ALL, OFFICE_TXNS, RESIDENTIALS) {
+  window._DC_ALL = ALL;
+  window._DC_TXNS = OFFICE_TXNS;
+  window._DC_RES = RESIDENTIALS;
+  window._DC_DEALS = DEALS;
+
+  // Pre-compute signal for each deal
+  const signals = DEALS.map(d => dealSignal(d, ALL, OFFICE_TXNS, RESIDENTIALS));
+
+  const safe  = signals.filter(s => s.color === '#39d353').length;
+  const watch = signals.filter(s => s.color === '#d29922').length;
+  const risk  = signals.filter(s => s.color === '#f85149').length;
+
+  // Sidebar items
+  const sidebarItems = DEALS.map((d, i) => {
+    const sig = signals[i];
+    const px = d.inrSqftUnsold || d.inrSqftSold;
+    const uCol = d.unsoldPct>70?'#f85149':d.unsoldPct>40?'#d29922':'#39d353';
+    const tCol = d.type==='Commercial'?'#58a6ff':'#bc8cff';
+    return `<div class="dc-item" id="dc-item-${i}" onclick="selectDeal(${i})"
+      style="padding:11px 14px;border-bottom:1px solid #30363d;cursor:pointer;transition:all 0.15s;border-left:3px solid transparent">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:4px">
+        <div style="font-weight:600;font-size:11px;color:#e6edf3;line-height:1.3">${d.project}</div>
+        <div style="width:8px;height:8px;border-radius:50%;background:${sig.color};flex-shrink:0;margin-top:2px;box-shadow:0 0 4px ${sig.color}"></div>
+      </div>
+      <div style="font-size:10px;color:#6e7681;margin-bottom:5px">${d.developer.split(' ')[0]} · ${d.city}</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap">
+        <span style="font-size:9px;font-weight:600;color:${tCol}">${d.type}</span>
+        <span style="font-size:9px;color:#bc8cff">₹${d.dealSize}Cr</span>
+        <span style="font-size:9px;color:${uCol}">${d.unsoldPct}% unsold</span>
+      </div>
+    </div>`;
+  }).join('');
+
+  document.getElementById('tab-deals').innerHTML = `
+    <div style="display:flex;flex:1;overflow:hidden;background:#0d1117">
+
+      <!-- LEFT SIDEBAR -->
+      <div style="width:230px;flex-shrink:0;border-right:1px solid #30363d;display:flex;flex-direction:column;overflow:hidden;background:#161b22">
+
+        <!-- Summary pills -->
+        <div style="padding:10px 12px;border-bottom:1px solid #30363d;background:#21262d;flex-shrink:0">
+          <div style="font-size:11px;font-weight:600;color:#e6edf3;margin-bottom:7px">Fund Deals · ${DEALS.length} total</div>
+          <div style="display:flex;gap:5px">
+            <div style="flex:1;background:#0d2d1a;border:1px solid #39d35340;border-radius:5px;padding:4px 6px;text-align:center">
+              <div style="font-size:14px;font-weight:700;color:#39d353">${safe}</div>
+              <div style="font-size:8px;color:#6e7681">Conservative</div>
+            </div>
+            <div style="flex:1;background:#2d1f00;border:1px solid #d2992240;border-radius:5px;padding:4px 6px;text-align:center">
+              <div style="font-size:14px;font-weight:700;color:#d29922">${watch}</div>
+              <div style="font-size:8px;color:#6e7681">In Range</div>
+            </div>
+            <div style="flex:1;background:#2d0d0d;border:1px solid #f8514940;border-radius:5px;padding:4px 6px;text-align:center">
+              <div style="font-size:14px;font-weight:700;color:#f85149">${risk}</div>
+              <div style="font-size:8px;color:#6e7681">Aggressive</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Deal list -->
+        <div style="overflow-y:auto;flex:1">${sidebarItems}</div>
+
+        <!-- Total deployed -->
+        <div style="border-top:1px solid #30363d;padding:10px 14px;background:#21262d;flex-shrink:0">
+          <div style="font-size:9px;color:#6e7681;text-transform:uppercase;margin-bottom:2px">Total Deployed</div>
+          <div style="font-size:16px;font-weight:700;color:#bc8cff">₹${[...new Set(DEALS.map(d=>d.developer))].reduce((s,dev)=>{const d=DEALS.find(x=>x.developer===dev);return s+(d?.dealSize||0);},0)} Cr</div>
+        </div>
+      </div>
+
+      <!-- RIGHT PANEL -->
+      <div style="flex:1;display:flex;flex-direction:column;overflow:hidden;background:#0d1117">
+        <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 14px;border-bottom:1px solid #30363d;background:#161b22;flex-shrink:0">
+          <div style="font-size:11px;color:#6e7681" id="dc-detail-title">Select a deal from the left</div>
+        </div>
+        <div id="dc-detail" style="flex:1;overflow-y:auto;padding:16px;background:#0d1117">
+          <div style="display:flex;align-items:center;justify-content:center;height:200px">
+            <div style="text-align:center;color:#30363d">
+              <div style="font-size:36px;margin-bottom:10px">💼</div>
+              <div style="font-size:13px;color:#6e7681">Select a deal to see full analysis</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>`;
+
+  // Auto-select first deal
+  if (DEALS.length > 0) setTimeout(() => selectDeal(0), 100);
+}
+
+function selectDeal(i) {
+  const DEALS = window._DC_DEALS || [];
+  const ALL   = window._DC_ALL  || [];
+  const TXNS  = window._DC_TXNS || [];
+  const RES   = window._DC_RES  || [];
+  const d = DEALS[i];
+  if (!d) return;
+
+  // Highlight sidebar
+  document.querySelectorAll('.dc-item').forEach((el, j) => {
+    el.style.background = j===i ? '#21262d' : 'transparent';
+    el.style.borderLeft = j===i ? '3px solid #58a6ff' : '3px solid transparent';
+  });
+  document.getElementById('dc-detail-title').textContent = `${d.project} — ${d.city}`;
+
+  const isComm = d.type === 'Commercial';
+  const px = d.inrSqftUnsold || d.inrSqftSold;
+  const basis = d.inrSqftUnsold ? 'unsold assumption' : 'sold price';
+  const sig = dealSignal(d, ALL, TXNS, RES);
+
+  // ── Benchmark data ─────────────────────────────────────────────────────
+  let lo, hi, benchName, benchRows = '', benchNote = '';
+
+  if (isComm) {
+    const cityN = c => c.toLowerCase().replace('bengaluru','bangalore').replace(' ncr','').trim();
+    const comps = TXNS.filter(t => cityN(t.city)===cityN(d.city) && t.inrSqft);
+    const prices = comps.map(t=>t.inrSqft).sort((a,b)=>a-b);
+    lo = prices.length ? prices[0] : null;
+    hi = prices.length ? prices[prices.length-1] : null;
+    benchName = `Office Transactions — ${d.city} (${comps.length} deals)`;
+    benchNote = 'Benchmark: institutional office building sale transactions in same city';
+    const overallMax = hi ? hi * 1.1 : 1;
+    benchRows = comps.slice(0,10).map(t => {
+      const barW = Math.round(t.inrSqft/overallMax*100);
+      const isBetter = px && t.inrSqft < px;
+      const barCol = isBetter ? '#39d353' : '#f85149';
+      return `<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+        <div style="width:130px;flex-shrink:0">
+          <div style="font-size:10px;color:#e6edf3;line-height:1.2">${t.property.slice(0,22)}</div>
+          <div style="font-size:9px;color:#6e7681">${t.quarter} · ${t.microMarket}</div>
+        </div>
+        <div style="flex:1;position:relative;height:14px;background:#21262d;border-radius:3px;overflow:hidden">
+          <div style="position:absolute;left:0;width:${barW}%;height:100%;background:${barCol};border-radius:3px;opacity:0.75"></div>
+        </div>
+        <div style="font-size:10px;font-family:monospace;color:${barCol};width:80px;text-align:right;flex-shrink:0">₹${t.inrSqft.toLocaleString('en-IN')}/sqft</div>
+        <div style="font-size:9px;color:#6e7681;width:50px;flex-shrink:0">${t.impliedYield||''}</div>
+      </div>`;
+    }).join('');
+  } else {
+    const kf = matchKFRes(d, ALL);
+    lo = kf?.periods['H2 2025']?.min;
+    hi = kf?.periods['H2 2025']?.max;
+    benchName = kf ? `Knight Frank — ${kf.market} (${d.city})` : `Knight Frank — ${d.city}`;
+    benchNote = 'Benchmark: KF H2 2025 residential sale price for this micro-market';
+
+    // KF trend bars
+    if (kf) {
+      const PERIODS_LIST = ['H1 2023','H2 2023','H1 2024','H2 2024','H1 2025','H2 2025'];
+      const PLABELS = ["H1'23","H2'23","H1'24","H2'24","H1'25","H2'25"];
+      const tVals = PERIODS_LIST.map(p => kf.periods[p]?.avg).filter(Boolean);
+      const tMax = Math.max(...tVals) * 1.1;
+      const trendRows = PERIODS_LIST.map((p, pi) => {
+        const avg = kf.periods[p]?.avg;
+        const mn  = kf.periods[p]?.min;
+        const mx  = kf.periods[p]?.max;
+        if (!avg) return '';
+        const barW = Math.round(avg/tMax*100);
+        const rangeL = mn ? Math.round(mn/tMax*100) : barW;
+        const rangeW = mn&&mx ? Math.round((mx-mn)/tMax*100) : 0;
+        const isLatest = pi === PERIODS_LIST.length-1;
+        return `<div style="display:flex;align-items:center;gap:8px;margin-bottom:5px">
+          <div style="width:40px;font-size:9px;color:${isLatest?'#58a6ff':'#6e7681'};text-align:right;flex-shrink:0">${PLABELS[pi]}</div>
+          <div style="flex:1;position:relative;height:14px;background:#21262d;border-radius:3px;overflow:hidden">
+            <div style="position:absolute;left:${rangeL}%;width:${rangeW}%;height:100%;background:#1f3a5e;border-radius:3px"></div>
+            <div style="position:absolute;left:0;width:${barW}%;height:100%;background:${isLatest?'#58a6ff':'#30363d'};border-radius:3px;opacity:0.85"></div>
+          </div>
+          <div style="font-size:10px;font-family:monospace;color:${isLatest?'#58a6ff':'#8b949e'};width:120px;flex-shrink:0">
+            ${mn&&mx?'₹'+Math.round(mn).toLocaleString('en-IN')+' – ₹'+Math.round(mx).toLocaleString('en-IN'):'₹'+Math.round(avg).toLocaleString('en-IN')}
+          </div>
+        </div>`;
+      }).join('');
+      benchRows = trendRows;
+    }
+
+    // 99acres data
+    const mm = d.microMarket.toLowerCase();
+    const loc99 = {};
+    (RES||[]).forEach(r => {
+      if (!loc99[r.location]) loc99[r.location] = [];
+      if (r.inrSqftAvg) loc99[r.location].push(r);
+    });
+    const loc99key = Object.keys(loc99).find(k =>
+      k.toLowerCase().includes(mm.split(' ')[0]) || mm.includes(k.toLowerCase().split(' ')[0])
+    );
+    if (loc99key) {
+      const entries = loc99[loc99key];
+      const avg99 = Math.round(entries.map(r=>r.inrSqftAvg).reduce((a,b)=>a+b,0)/entries.length);
+      const sorted = [...entries].sort((a,b)=>b.inrSqftAvg-a.inrSqftAvg).slice(0,6);
+      const gap = px ? Math.round((px-avg99)/avg99*100) : null;
+      const gCol = gap===null?'#6e7681':gap>15?'#f85149':gap<-5?'#39d353':'#d29922';
+      const maxP = Math.max(...sorted.map(r=>r.inrSqftAvg));
+      benchRows += `<div style="margin-top:14px;padding-top:14px;border-top:1px solid #30363d">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+          <div style="font-size:11px;font-weight:600;color:#e6edf3">99acres Live Market — ${loc99key}</div>
+          <div style="font-size:10px">Avg: <span style="color:#f78166;font-weight:600">₹${avg99.toLocaleString('en-IN')}/sqft</span>
+            ${gap!==null?`<span style="color:${gCol};margin-left:6px">${gap>0?'+':''}${gap}% vs deal</span>`:''}
+          </div>
+        </div>
+        ${sorted.map(r => {
+          const bw = Math.round(r.inrSqftAvg/maxP*100);
+          return `<div style="display:flex;align-items:center;gap:8px;margin-bottom:5px">
+            <div style="width:130px;flex-shrink:0">
+              <div style="font-size:10px;color:#e6edf3;line-height:1.2">${(r.project||'').slice(0,20)}</div>
+              <div style="font-size:9px;color:#6e7681">${r.aptType||''}</div>
+            </div>
+            <div style="flex:1;position:relative;height:14px;background:#21262d;border-radius:3px;overflow:hidden">
+              <div style="position:absolute;left:0;width:${bw}%;height:100%;background:#f78166;border-radius:3px;opacity:0.7"></div>
+            </div>
+            <div style="font-size:10px;font-family:monospace;color:#f78166;width:80px;text-align:right;flex-shrink:0">₹${r.inrSqftAvg.toLocaleString('en-IN')}/sqft</div>
+          </div>`;
+        }).join('')}
+        <div style="font-size:9px;color:#6e7681;margin-top:6px">Source: 99acres · ${entries.length} projects scraped</div>
+      </div>`;
+    }
+  }
+
+  // Position vs range
+  const pos = posVsRange(px, lo, hi);
+
+  // Visual position indicator
+  let posIndicator = '';
+  if (px && lo && hi) {
+    const range = hi - lo;
+    const expanded_lo = lo - range * 0.1;
+    const expanded_hi = hi + range * 0.1;
+    const expanded_range = expanded_hi - expanded_lo;
+    const pxPct = Math.max(0, Math.min(100, Math.round((px - expanded_lo)/expanded_range*100)));
+    const loPct = Math.round((lo - expanded_lo)/expanded_range*100);
+    const hiPct = Math.round((hi - expanded_lo)/expanded_range*100);
+    const rangeW = hiPct - loPct;
+    posIndicator = `<div style="margin:14px 0">
+      <div style="font-size:10px;color:#6e7681;margin-bottom:6px">Deal price vs market range</div>
+      <div style="position:relative;height:24px;background:#21262d;border-radius:6px">
+        <!-- Market range band -->
+        <div style="position:absolute;left:${loPct}%;width:${rangeW}%;height:100%;background:#30363d;border-radius:4px;
+          display:flex;align-items:center;justify-content:center">
+          <span style="font-size:9px;color:#6e7681">Market range</span>
+        </div>
+        <!-- Deal price marker -->
+        <div style="position:absolute;left:${pxPct}%;transform:translateX(-50%);height:100%;display:flex;flex-direction:column;align-items:center;z-index:1">
+          <div style="width:3px;height:100%;background:${pos.color};border-radius:2px"></div>
+        </div>
+      </div>
+      <div style="display:flex;justify-content:space-between;margin-top:3px">
+        <span style="font-size:9px;color:#6e7681">₹${Math.round(expanded_lo).toLocaleString('en-IN')}</span>
+        <span style="font-size:9px;color:#6e7681">₹${Math.round(expanded_hi).toLocaleString('en-IN')}</span>
+      </div>
+      <div style="display:flex;gap:12px;margin-top:4px;flex-wrap:wrap">
+        <span style="font-size:9px;color:#6e7681">Market low: <b style="color:#e6edf3">₹${Math.round(lo).toLocaleString('en-IN')}</b></span>
+        <span style="font-size:9px;color:#6e7681">Market high: <b style="color:#e6edf3">₹${Math.round(hi).toLocaleString('en-IN')}</b></span>
+        <span style="font-size:9px;color:#6e7681">Deal: <b style="color:${pos.color}">₹${px.toLocaleString('en-IN')}</b></span>
+      </div>
+    </div>`;
+  }
+
+  const totalSqft = d.sqftSold + d.sqftUnsold;
+
+  document.getElementById('dc-detail').innerHTML = `
+    <div style="max-width:860px">
+
+      <!-- Deal header -->
+      <div style="background:#161b22;border:1px solid #30363d;border-left:3px solid ${sig.color};border-radius:10px;padding:14px 16px;margin-bottom:12px">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:10px">
+          <div>
+            <div style="font-size:18px;font-weight:700;color:#e6edf3">${d.project}</div>
+            <div style="font-size:11px;color:#8b949e;margin-top:3px">${d.developer} · ${d.city} · ${d.microMarket}</div>
+          </div>
+          <div style="text-align:right">
+            <div style="font-size:22px;font-weight:700;color:#bc8cff">₹${d.dealSize} Cr</div>
+            <div style="font-size:10px;color:#6e7681">Fund deployed</div>
+          </div>
+        </div>
+
+        <!-- KPIs -->
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px">
+          <div style="background:#21262d;border-radius:7px;padding:7px 12px">
+            <div style="font-size:9px;color:#6e7681;text-transform:uppercase;margin-bottom:2px">Deal ₹/sqft</div>
+            <div style="font-size:15px;font-weight:700;color:#e6edf3">${px?'₹'+px.toLocaleString('en-IN'):'—'}</div>
+            <div style="font-size:9px;color:#6e7681">${basis}</div>
+          </div>
+          <div style="background:#21262d;border-radius:7px;padding:7px 12px">
+            <div style="font-size:9px;color:#6e7681;text-transform:uppercase;margin-bottom:2px">Sqft Sold</div>
+            <div style="font-size:15px;font-weight:700;color:#39d353">${(d.sqftSold/1e5).toFixed(1)}L</div>
+          </div>
+          <div style="background:#21262d;border-radius:7px;padding:7px 12px">
+            <div style="font-size:9px;color:#6e7681;text-transform:uppercase;margin-bottom:2px">Sqft Unsold</div>
+            <div style="font-size:15px;font-weight:700;color:${d.unsoldPct>70?'#f85149':d.unsoldPct>40?'#d29922':'#39d353'}">${(d.sqftUnsold/1e5).toFixed(1)}L (${d.unsoldPct}%)</div>
+          </div>
+          <div style="background:#21262d;border-radius:7px;padding:7px 12px">
+            <div style="font-size:9px;color:#6e7681;text-transform:uppercase;margin-bottom:2px">Unsold Revenue</div>
+            <div style="font-size:15px;font-weight:700;color:#58a6ff">${d.revUnsold?'₹'+d.revUnsold+' Cr':'—'}</div>
+          </div>
+          <div style="background:#21262d;border-radius:7px;padding:7px 12px">
+            <div style="font-size:9px;color:#6e7681;text-transform:uppercase;margin-bottom:2px">Type</div>
+            <div style="font-size:15px;font-weight:700;color:${isComm?'#58a6ff':'#bc8cff'}">${d.type}</div>
+          </div>
+        </div>
+        ${d.comments?`<div style="margin-top:10px;padding:8px 12px;background:#21262d;border-radius:6px;font-size:11px;color:#8b949e;line-height:1.6"><b style="color:#e6edf3">Notes:</b> ${d.comments}</div>`:''}
+      </div>
+
+      <!-- Verdict -->
+      <div style="background:#161b22;border:1px solid ${sig.color}40;border-left:3px solid ${sig.color};border-radius:10px;padding:12px 16px;margin-bottom:12px">
+        <div style="font-size:11px;font-weight:600;color:${sig.color};margin-bottom:4px">Verdict</div>
+        <div style="font-size:12px;color:#e6edf3;line-height:1.6">${sig.verdict || pos.label || '—'}</div>
+      </div>
+
+      <!-- Position indicator -->
+      <div style="background:#161b22;border:1px solid #30363d;border-radius:10px;padding:14px 16px;margin-bottom:12px">
+        <div style="font-size:12px;font-weight:600;color:#e6edf3;margin-bottom:4px">${benchName}</div>
+        <div style="font-size:10px;color:#6e7681;margin-bottom:2px">${benchNote}</div>
+        ${posIndicator}
+      </div>
+
+      <!-- Benchmark detail -->
+      <div style="background:#161b22;border:1px solid #30363d;border-radius:10px;overflow:hidden;margin-bottom:12px">
+        <div style="padding:9px 14px;border-bottom:1px solid #30363d;background:#21262d;display:flex;justify-content:space-between;align-items:center">
+          <div style="font-size:12px;font-weight:600">${isComm ? 'Office Transaction Comps' : 'Knight Frank Trend + 99acres'}</div>
+          <span style="background:${isComm?'#3d2a1f':'#1f3a5e'};color:${isComm?'#f78166':'#58a6ff'};padding:2px 7px;border-radius:3px;font-size:9px;font-weight:600">${isComm?'Primary Research':'Knight Frank + 99acres'}</span>
+        </div>
+        <div style="padding:14px 16px;overflow-y:auto;max-height:400px">
+          ${benchRows || '<div style="color:#6e7681;font-size:12px">No benchmark data available for this micro-market</div>'}
+        </div>
+      </div>
+
+    </div>`;
+}
+
+
+// ── Master load function ──────────────────────────────────────────────────
+async function loadAllData() {
+  // Show loading state
+  ['tab-portfolio','tab-office','tab-warehouse','tab-deals'].forEach(id => {
+    const el = document.getElementById(id);
+    if(el) el.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:200px;color:#8b949e;font-size:13px">&#8635; Loading data from Google Sheets...</div>';
+  });
+
+  try {
+    const [rcData, txnData, reitData, dealData, res99Data] = await Promise.all([
+      fetchSheet('Rent-Cost Metrics'),
+      fetchSheet('Office Transactions'),
+      fetchSheet('Office REIT Valuations'),
+      fetchSheet('Previous Deals Data'),
+      fetchSheet('Extracted_residentials')
+    ]);
+
+    const ALL_DATA = parseRentCost(rcData);
+    const DEALS = parseDeals(dealData);
+    const OFFICE_TXNS = parseOfficeTxns(txnData);
+    const REIT_VALS = parseReitVals(reitData);
+    const RESIDENTIALS = parseResidentials(res99Data);
+
+    // Set ALL for the map (same as before)
+    ALL = ALL_DATA;
+    try { apply(); } catch(e) { console.warn('Map apply error (non-fatal):', e.message); }
+
+    // Render other tabs
+    console.log('Data loaded:', {ALL: ALL_DATA.length, DEALS: DEALS.length, OFFICE_TXNS: OFFICE_TXNS.length, REIT_VALS: REIT_VALS.length, RESIDENTIALS: RESIDENTIALS.length});
+    try { renderPortfolio(DEALS, ALL_DATA, OFFICE_TXNS, RESIDENTIALS); } catch(e) { console.error('renderPortfolio error:', e); }
+    try { renderOffice(DEALS, ALL_DATA, OFFICE_TXNS, REIT_VALS); } catch(e) { console.error('renderOffice error:', e); }
+    try { renderWarehouse(ALL_DATA); } catch(e) { console.error('renderWarehouse error:', e); }
+    try { renderDeals(DEALS, ALL_DATA, OFFICE_TXNS, RESIDENTIALS); } catch(e) { console.error('renderDeals error:', e); }
+
+    // Update deal markers on map with live data
+    try {
+      if (typeof addDealMarkersFromData === 'function') {
+        addDealMarkersFromData(DEALS);
+      }
+    } catch(e) { console.warn('Deal markers error (non-fatal):', e.message); }
+
+    console.log('✓ All data loaded:', { ALL: ALL_DATA.length, DEALS: DEALS.length, OFFICE_TXNS: OFFICE_TXNS.length, REIT_VALS: REIT_VALS.length, RESIDENTIALS: RESIDENTIALS.length });
+
+  } catch(e) {
+    console.error('Data load error:', e);
+    ['tab-portfolio','tab-office','tab-warehouse','tab-deals'].forEach(id => {
+      const el = document.getElementById(id);
+      if(el) el.innerHTML = `<div style="display:flex;align-items:center;justify-content:center;height:200px;color:#f85149;font-size:13px">&#9888; Failed to load: ${e.message}<br><small style="color:#6e7681">Make sure the Google Sheet is public and the local server is running.</small></div>`;
+    });
+  }
+}
+</script>
+
+function toggleMapFullscreen() {
+  const mapEl = document.getElementById('map');
+  const btn = document.getElementById('fs-btn');
+  const isFs = mapEl.classList.contains('fullscreen');
+  mapEl.classList.toggle('fullscreen');
+  btn.textContent = isFs ? '⛶ Fullscreen' : '✕ Exit';
+  setTimeout(() => map.invalidateSize(), 100);
+  // ESC to exit
+  if (!isFs) {
+    document.onkeydown = e => { if(e.key==='Escape') toggleMapFullscreen(); };
+  } else {
+    document.onkeydown = null;
+  }
+}
+
+// ── WAREHOUSE MICRO-MARKET CHART ─────────────────────────────────────────
+function showMktChart(city, mkt) {
+  const kfWh = (window._WH_KF || []).filter(r => r.city === city);
+  const colWh = (window._WH_COL || []).filter(r => r.city === city);
+  const kf = kfWh.find(r => r.market === mkt);
+  const col = colWh.find(r => r.market === mkt);
+
+  const PLIST = ['H1 2023','H2 2023','H1 2024','H2 2024','H1 2025','H2 2025'];
+  const PLABELS = ["H1'23","H2'23","H1'24","H2'24","H1'25","H2'25"];
+
+  const kfData = PLIST.map(p => kf?.periods[p]?.avg || null);
+  const kfMinData = PLIST.map(p => kf?.periods[p]?.min || null);
+  const kfMaxData = PLIST.map(p => kf?.periods[p]?.max || null);
+  const colData = PLIST.map(p => {
+    const mn = col?.periods[p]?.min;
+    const mx = col?.periods[p]?.max;
+    return (mn && mx) ? (mn+mx)/2 : null;
+  });
+  const colMinData = PLIST.map(p => col?.periods[p]?.min || null);
+  const colMaxData = PLIST.map(p => col?.periods[p]?.max || null);
+
+  // Show modal
+  document.getElementById('wh-chart-modal').style.display = 'flex';
+  document.getElementById('wh-chart-title').textContent = `${mkt} — ${city}`;
+  document.getElementById('wh-chart-sub').textContent = 'Warehouse rent trend · INR/sqft/month · KF vs Colliers India';
+
+  // Destroy existing chart
+  if (window._whChart) { window._whChart.destroy(); window._whChart = null; }
+
+  const ctx = document.getElementById('wh-chart-canvas').getContext('2d');
+  
+  const datasets = [];
+  if (kf) {
+    datasets.push({
+      label: 'KF Average',
+      data: kfData,
+      borderColor: '#58a6ff',
+      backgroundColor: 'rgba(88,166,255,0.1)',
+      borderWidth: 2.5,
+      pointRadius: 4,
+      pointBackgroundColor: '#58a6ff',
+      tension: 0.3,
+      fill: false,
+      spanGaps: true
+    });
+    if (kfMinData.some(v=>v)) {
+      datasets.push({ label: 'KF Min', data: kfMinData, borderColor: '#58a6ff', borderWidth: 1, borderDash: [4,4], pointRadius: 2, tension: 0.3, fill: false, spanGaps: true, opacity: 0.5 });
+      datasets.push({ label: 'KF Max', data: kfMaxData, borderColor: '#58a6ff', borderWidth: 1, borderDash: [4,4], pointRadius: 2, tension: 0.3, fill: '-1', backgroundColor: 'rgba(88,166,255,0.07)', spanGaps: true });
+    }
+  }
+  if (col) {
+    datasets.push({
+      label: 'Colliers Average',
+      data: colData,
+      borderColor: '#39d353',
+      backgroundColor: 'rgba(57,211,83,0.1)',
+      borderWidth: 2.5,
+      pointRadius: 4,
+      pointBackgroundColor: '#39d353',
+      tension: 0.3,
+      fill: false,
+      spanGaps: true
+    });
+    if (colMinData.some(v=>v)) {
+      datasets.push({ label: 'Colliers Min', data: colMinData, borderColor: '#39d353', borderWidth: 1, borderDash: [4,4], pointRadius: 2, tension: 0.3, fill: false, spanGaps: true });
+      datasets.push({ label: 'Colliers Max', data: colMaxData, borderColor: '#39d353', borderWidth: 1, borderDash: [4,4], pointRadius: 2, tension: 0.3, fill: '-1', backgroundColor: 'rgba(57,211,83,0.07)', spanGaps: true });
+    }
+  }
+
+  window._whChart = new Chart(ctx, {
+    type: 'line',
+    data: { labels: PLABELS, datasets },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      interaction: { mode: 'index', intersect: false },
+      plugins: {
+        legend: { labels: { color: '#8b949e', font: { size: 11 }, filter: item => !item.text.includes('Min') && !item.text.includes('Max') } },
+        tooltip: {
+          backgroundColor: 'rgba(13,17,23,0.95)',
+          borderColor: '#30363d',
+          borderWidth: 1,
+          titleColor: '#e6edf3',
+          bodyColor: '#8b949e',
+          callbacks: { label: ctx => `${ctx.dataset.label}: ₹${ctx.parsed.y?.toFixed(1) || 'N/A'}/sqft` }
+        }
+      },
+      scales: {
+        x: { ticks: { color: '#6e7681', font: { size: 10 } }, grid: { color: '#21262d' } },
+        y: {
+          ticks: { color: '#6e7681', font: { size: 10 }, callback: v => '₹'+v },
+          grid: { color: '#21262d' },
+          title: { display: true, text: 'INR/sqft/month', color: '#6e7681', font: { size: 10 } }
+        }
+      }
+    }
+  });
+}
+
+function closeWhChart() {
+  document.getElementById('wh-chart-modal').style.display = 'none';
+  if (window._whChart) { window._whChart.destroy(); window._whChart = null; }
+}
+
+<!-- WH CHART MODAL -->
+<div id="wh-chart-modal" onclick="if(event.target===this)closeWhChart()" 
+  style="display:none;position:fixed;top:0;left:0;width:100vw;height:100vh;background:rgba(0,0,0,0.7);z-index:9998;align-items:center;justify-content:center">
+  <div style="background:#161b22;border:1px solid #30363d;border-radius:12px;width:700px;max-width:95vw;padding:20px;position:relative">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:16px">
+      <div>
+        <div style="font-size:15px;font-weight:700;color:#e6edf3" id="wh-chart-title"></div>
+        <div style="font-size:10px;color:#6e7681;margin-top:3px" id="wh-chart-sub"></div>
+      </div>
+      <button onclick="closeWhChart()" style="background:#21262d;border:1px solid #30363d;border-radius:5px;color:#8b949e;padding:4px 10px;cursor:pointer;font-size:12px">✕</button>
+    </div>
+    <div style="height:320px;position:relative">
+      <canvas id="wh-chart-canvas"></canvas>
+    </div>
+    <div style="margin-top:12px;display:flex;gap:10px;font-size:10px;color:#6e7681">
+      <span style="color:#58a6ff">━</span> Knight Frank &nbsp;
+      <span style="color:#39d353">━</span> Colliers India &nbsp;
+      <span style="color:#6e7681">- -</span> Min/Max range
+    </div>
+  </div>
+</div>
+
+<script>
+let mapIsFullscreen = false;
+function toggleMapFullscreen() {
+  const wrap = document.getElementById('map-wrap');
+  const btn = document.getElementById('fs-btn');
+  const fbar = document.querySelector('.fbar');
+  mapIsFullscreen = !mapIsFullscreen;
+  wrap.classList.toggle('fullscreen', mapIsFullscreen);
+  btn.textContent = mapIsFullscreen ? '✕' : '⛶';
+  btn.title = mapIsFullscreen ? 'Exit fullscreen' : 'Toggle fullscreen';
+  // Also hide/show fbar when fullscreen
+  if (mapIsFullscreen) {
+    fbar.style.position = 'fixed';
+    fbar.style.top = '0';
+    fbar.style.left = '0';
+    fbar.style.right = '0';
+    fbar.style.zIndex = '10000';
+    fbar.style.borderRadius = '0';
+  } else {
+    fbar.style.position = '';
+    fbar.style.top = '';
+    fbar.style.left = '';
+    fbar.style.right = '';
+    fbar.style.zIndex = '';
+    fbar.style.borderRadius = '';
+  }
+  setTimeout(() => { if(typeof map !== 'undefined') map.invalidateSize(); }, 200);
+}
+// ESC to exit fullscreen
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && mapIsFullscreen) toggleMapFullscreen();
+});
+</script>
+
+<!-- MICRO-MARKET MAP MODAL -->
+<div id="mkt-map-mo" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:9998;align-items:center;justify-content:center" onclick="if(event.target===this)closeMktMap()">
+  <div style="background:#161b22;border:1px solid #30363d;border-radius:14px;width:720px;max-width:95vw;max-height:90vh;overflow:hidden;display:flex;flex-direction:column">
+    <div style="padding:12px 16px;border-bottom:1px solid #30363d;background:#21262d;display:flex;justify-content:space-between;align-items:center;flex-shrink:0">
+      <div>
+        <div style="font-size:14px;font-weight:700;color:#e6edf3" id="mkt-map-title">Micro-Market</div>
+        <div style="font-size:10px;color:#6e7681" id="mkt-map-sub">KF vs Colliers comparison</div>
+      </div>
+      <button onclick="closeMktMap()" style="background:none;border:none;color:#8b949e;cursor:pointer;font-size:18px;padding:4px 8px">✕</button>
+    </div>
+    <div id="mkt-map-body" style="padding:16px;overflow-y:auto;flex:1"></div>
+  </div>
+</div>
+
+<script>
+function openMktMap(mkt, city) {
+  const kfWh = (window._WH_KF || []).filter(r => r.city === city && r.market === mkt);
+  const colWh = (window._WH_COL || []).filter(r => r.city === city && r.market === mkt);
+  const kf = kfWh[0];
+  const col = colWh[0];
+
+  document.getElementById('mkt-map-title').textContent = mkt + ' — ' + city;
+  document.getElementById('mkt-map-sub').textContent = 'Grade A Warehousing · Knight Frank vs Colliers India · H1 2023 – H2 2025';
+
+  const PERIODS_LIST = ['H1 2023','H2 2023','H1 2024','H2 2024','H1 2025','H2 2025'];
+  const PLABELS = ["H1'23","H2'23","H1'24","H2'24","H1'25","H2'25"];
+
+  // Get all values for scaling
+  const allVals = [];
+  PERIODS_LIST.forEach(p => {
+    if (kf?.periods[p]?.max) allVals.push(kf.periods[p].max);
+    if (col?.periods[p]?.max) allVals.push(col.periods[p].max);
+  });
+  const maxV = allVals.length ? Math.max(...allVals) * 1.15 : 100;
+
+  // Build period rows
+  const periodRows = PERIODS_LIST.map((p, pi) => {
+    const kfMn = kf?.periods[p]?.min;
+    const kfMx = kf?.periods[p]?.max;
+    const kfAvg = kf?.periods[p]?.avg;
+    const colMn = col?.periods[p]?.min;
+    const colMx = col?.periods[p]?.max;
+    const isLatest = pi === PERIODS_LIST.length - 1;
+
+    const kfRangeL = kfMn ? Math.round(kfMn/maxV*100) : 0;
+    const kfRangeW = kfMn&&kfMx ? Math.round((kfMx-kfMn)/maxV*100) : 0;
+    const kfAvgW = kfAvg ? Math.round(kfAvg/maxV*100) : 0;
+    const colRangeL = colMn ? Math.round(colMn/maxV*100) : 0;
+    const colRangeW = colMn&&colMx ? Math.round((colMx-colMn)/maxV*100) : 0;
+    const colMid = colMn&&colMx ? (colMn+colMx)/2 : null;
+    const colMidW = colMid ? Math.round(colMid/maxV*100) : 0;
+
+    return `<div style="margin-bottom:${isLatest?0:14}px;padding-bottom:${isLatest?0:14}px;border-bottom:${isLatest?'none':'1px solid #30363d'}">
+      <div style="font-size:11px;font-weight:${isLatest?700:500};color:${isLatest?'#e6edf3':'#8b949e'};margin-bottom:8px">${PLABELS[pi]}${isLatest?' <span style="color:#58a6ff;font-size:9px">Latest</span>':''}</div>
+      
+      ${kfAvg ? `<div style="display:flex;align-items:center;gap:10px;margin-bottom:6px">
+        <div style="width:70px;text-align:right;flex-shrink:0">
+          <div style="font-size:9px;font-weight:600;color:#58a6ff">Knight Frank</div>
+          <div style="font-size:10px;font-family:monospace;color:#58a6ff">₹${kfAvg}</div>
+        </div>
+        <div style="flex:1;position:relative;height:20px;background:#21262d;border-radius:4px;overflow:hidden">
+          <div style="position:absolute;left:${kfRangeL}%;width:${kfRangeW}%;height:100%;background:#1f3a5e;border-radius:4px"></div>
+          <div style="position:absolute;left:0;width:${kfAvgW}%;height:100%;background:#58a6ff;border-radius:4px;opacity:0.8"></div>
+        </div>
+        <div style="width:120px;font-size:10px;font-family:monospace;color:#6e7681;flex-shrink:0">₹${kfMn||'?'} – ₹${kfMx||'?'}</div>
+      </div>` : `<div style="display:flex;align-items:center;gap:10px;margin-bottom:6px"><div style="font-size:10px;color:#30363d">No KF data for this period</div></div>`}
+
+      ${colMid ? `<div style="display:flex;align-items:center;gap:10px">
+        <div style="width:70px;text-align:right;flex-shrink:0">
+          <div style="font-size:9px;font-weight:600;color:#39d353">Colliers</div>
+          <div style="font-size:10px;font-family:monospace;color:#39d353">₹${Math.round(colMid)}</div>
+        </div>
+        <div style="flex:1;position:relative;height:20px;background:#21262d;border-radius:4px;overflow:hidden">
+          <div style="position:absolute;left:${colRangeL}%;width:${colRangeW}%;height:100%;background:#1f3d2e;border-radius:4px"></div>
+          <div style="position:absolute;left:0;width:${colMidW}%;height:100%;background:#39d353;border-radius:4px;opacity:0.8"></div>
+        </div>
+        <div style="width:120px;font-size:10px;font-family:monospace;color:#6e7681;flex-shrink:0">₹${colMn||'?'} – ₹${colMx||'?'}</div>
+      </div>` : `<div style="display:flex;align-items:center;gap:10px"><div style="font-size:10px;color:#30363d">No Colliers data for this period</div></div>`}
+    </div>`;
+  }).join('');
+
+  // KF CAGR
+  const cagr = kf?.cagr;
+  const cagrCol = cagr>0.08?'#39d353':cagr>0.02?'#d29922':'#f85149';
+
+  // Gap analysis for latest period
+  const kfLatest = kf?.periods['H2 2025']?.avg;
+  const colLatestMn = col?.periods['H2 2025']?.min || col?.periods['H1 2025']?.min;
+  const colLatestMx = col?.periods['H2 2025']?.max || col?.periods['H1 2025']?.max;
+  const colLatestMid = colLatestMn&&colLatestMx ? (colLatestMn+colLatestMx)/2 : null;
+  const gap = kfLatest&&colLatestMid ? (kfLatest-colLatestMid).toFixed(1) : null;
+  const gapCol = gap===null?'#6e7681':gap>2?'#39d353':gap<-2?'#f85149':'#d29922';
+  const gapLabel = gap===null?'—':`${gap>0?'+':''}${gap} ₹/sqft (${gap>0?'KF higher':'Colliers higher'})`;
+
+  document.getElementById('mkt-map-body').innerHTML = `
+    <!-- Summary strip -->
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px">
+      ${cagr ? `<div style="background:#21262d;border-radius:7px;padding:7px 12px">
+        <div style="font-size:9px;color:#6e7681;text-transform:uppercase;margin-bottom:2px">KF 3yr CAGR</div>
+        <div style="font-size:16px;font-weight:700;color:${cagrCol}">${(cagr*100).toFixed(1)}%</div>
+      </div>` : ''}
+      ${kfLatest ? `<div style="background:#21262d;border-radius:7px;padding:7px 12px">
+        <div style="font-size:9px;color:#6e7681;text-transform:uppercase;margin-bottom:2px">KF H2 2025 Avg</div>
+        <div style="font-size:16px;font-weight:700;color:#58a6ff">₹${kfLatest}</div>
+      </div>` : ''}
+      ${colLatestMid ? `<div style="background:#21262d;border-radius:7px;padding:7px 12px">
+        <div style="font-size:9px;color:#6e7681;text-transform:uppercase;margin-bottom:2px">Colliers H2 2025 Mid</div>
+        <div style="font-size:16px;font-weight:700;color:#39d353">₹${Math.round(colLatestMid)}</div>
+      </div>` : ''}
+      ${gap !== null ? `<div style="background:#21262d;border-radius:7px;padding:7px 12px;flex:1">
+        <div style="font-size:9px;color:#6e7681;text-transform:uppercase;margin-bottom:2px">Source Gap (Latest)</div>
+        <div style="font-size:16px;font-weight:700;color:${gapCol}">${gapLabel}</div>
+      </div>` : ''}
+    </div>
+
+    <!-- Period breakdown -->
+    <div style="background:#21262d;border-radius:10px;padding:14px 16px">
+      <div style="font-size:11px;font-weight:600;color:#e6edf3;margin-bottom:12px">Period-by-Period Comparison</div>
+      <div style="display:flex;gap:6px;margin-bottom:12px;font-size:10px">
+        <span style="background:#1f3a5e;color:#58a6ff;padding:2px 7px;border-radius:3px;font-weight:600">Knight Frank</span>
+        <span style="background:#1f3d2e;color:#39d353;padding:2px 7px;border-radius:3px;font-weight:600">Colliers India</span>
+        <span style="color:#6e7681">· Bar = average · Band = min–max range · All in ₹/sqft/month</span>
+      </div>
+      ${periodRows}
+    </div>`;
+
+  document.getElementById('mkt-map-mo').style.display = 'flex';
+}
+
+function closeMktMap() {
+  document.getElementById('mkt-map-mo').style.display = 'none';
+}
+
+// ── Micro-market chart modal ──────────────────────────────────────────────
+function showMktChart(city, mkt) {
+  const kf = (window._WH_KF || []).find(r => r.city === city && r.market === mkt);
+  const col = (window._WH_COL || []).find(r => r.city === city && r.market === mkt);
+
+  const PERIODS_LIST = ['H1 2023','H2 2023','H1 2024','H2 2024','H1 2025','H2 2025'];
+  const PLABELS = ["H1'23","H2'23","H1'24","H2'24","H1'25","H2'25"];
+
+  const kfVals = PERIODS_LIST.map(p => kf?.periods[p]?.avg || null);
+  const colVals = PERIODS_LIST.map(p => {
+    const mn = col?.periods[p]?.min;
+    const mx = col?.periods[p]?.max;
+    return (mn && mx && mn !== 'N/A' && mx !== 'N/A') ? Math.round((parseFloat(mn) + parseFloat(mx)) / 2 * 10) / 10 : null;
+  });
+
+  const allVals = [...kfVals, ...colVals].filter(Boolean);
+  if (!allVals.length) return;
+
+  const svgW = 500, svgH = 130;
+  const padL = 42, padR = 20, padT = 28, padB = 22;
+  const chartW = svgW - padL - padR;
+  const chartH = svgH - padT - padB;
+  const minV = Math.min(...allVals) * 0.88;
+  const maxV = Math.max(...allVals) * 1.12;
+  const range = maxV - minV || 1;
+
+  const xPos = i => padL + (i / (PERIODS_LIST.length - 1)) * chartW;
+  const yPos = v => padT + chartH - ((v - minV) / range) * chartH;
+
+  // KF line
+  const kfPts = kfVals.map((v, i) => v ? {x: xPos(i), y: yPos(v), v} : null);
+  const kfSegs = buildSegments(kfPts);
+  const kfArea = buildArea(kfPts, padT + chartH);
+
+  // Colliers line
+  const colPts = colVals.map((v, i) => v ? {x: xPos(i), y: yPos(v), v} : null);
+  const colSegs = buildSegments(colPts);
+
+  function buildSegments(pts) {
+    let paths = [], seg = [];
+    pts.forEach(p => {
+      if (p) { seg.push(p); }
+      else if (seg.length) { paths.push(seg); seg = []; }
+    });
+    if (seg.length) paths.push(seg);
+    return paths.map(s => s.map((p,i) => `${i===0?'M':'L'}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' '));
+  }
+
+  function buildArea(pts, baseY) {
+    const valid = pts.filter(Boolean);
+    if (!valid.length) return '';
+    return `M${valid[0].x},${baseY} ` + valid.map(p=>`L${p.x},${p.y}`).join(' ') + ` L${valid[valid.length-1].x},${baseY} Z`;
+  }
+
+  // Grid
+  const gridLines = [0,0.25,0.5,0.75,1].map(t => {
+    const v = Math.round(minV + t * range);
+    const y = (padT + chartH - t * chartH).toFixed(1);
+    return `<line x1="${padL}" y1="${y}" x2="${padL+chartW}" y2="${y}" stroke="#21262d" stroke-width="1"/>
+      <text x="${padL-5}" y="${parseFloat(y)+4}" text-anchor="end" font-size="8.5" fill="#6e7681">₹${v}</text>`;
+  }).join('');
+
+  const xLabels = PLABELS.map((l,i) =>
+    `<text x="${xPos(i).toFixed(1)}" y="${padT+chartH+16}" text-anchor="middle" font-size="8.5" fill="#6e7681">${l}</text>`
+  ).join('');
+
+  const kfDots = kfPts.filter(Boolean).map(p =>
+    `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="3.5" fill="#58a6ff" stroke="#161b22" stroke-width="1.5"/>
+     <text x="${p.x.toFixed(1)}" y="${(p.y-7).toFixed(1)}" text-anchor="middle" font-size="8" fill="#58a6ff">₹${Math.round(p.v)}</text>`
+  ).join('');
+
+  const colDots = colPts.filter(Boolean).map(p =>
+    `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="3.5" fill="#39d353" stroke="#161b22" stroke-width="1.5"/>
+     <text x="${p.x.toFixed(1)}" y="${(p.y-7).toFixed(1)}" text-anchor="middle" font-size="8" fill="#39d353">₹${Math.round(p.v)}</text>`
+  ).join('');
+
+  const firstKF = kfVals.find(v=>v), lastKF = [...kfVals].reverse().find(v=>v);
+  const cagr = firstKF && lastKF ? ((Math.pow(lastKF/firstKF,1/3)-1)*100).toFixed(1) : null;
+  const cagrCol = cagr>8?'#39d353':cagr>2?'#d29922':'#f85149';
+  const trendLabel = cagr ? `KF CAGR: ${cagr}%` : '';
+
+  const colDataPoints = colPts.filter(Boolean).length;
+  const colLabel = colDataPoints > 2 ? 'Colliers (full history)' : colDataPoints > 0 ? `Colliers (${colDataPoints} period${colDataPoints>1?'s':''} available)` : 'Colliers (no data)';
+
+  const svg = `<svg width="100%" viewBox="0 0 ${svgW} ${svgH+10}" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <linearGradient id="mc-kf-grad" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#58a6ff" stop-opacity="0.2"/>
+        <stop offset="100%" stop-color="#58a6ff" stop-opacity="0.02"/>
+      </linearGradient>
+    </defs>
+    ${gridLines}
+    ${xLabels}
+    ${kfArea ? `<path d="${kfArea}" fill="url(#mc-kf-grad)"/>` : ''}
+    ${kfSegs.map(s=>`<path d="${s}" fill="none" stroke="#58a6ff" stroke-width="2.5" stroke-linejoin="round"/>`).join('')}
+    ${colSegs.map(s=>`<path d="${s}" fill="none" stroke="#39d353" stroke-width="2" stroke-dasharray="5,3" stroke-linejoin="round"/>`).join('')}
+    ${kfDots}
+    ${colDots}
+  </svg>`;
+
+  const existing = document.getElementById('mkt-chart-modal');
+  if (existing) existing.remove();
+
+  const modal = document.createElement('div');
+  modal.id = 'mkt-chart-modal';
+  modal.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.75);z-index:9999;display:flex;align-items:center;justify-content:center';
+  modal.onclick = e => { if(e.target===modal) modal.remove(); };
+  modal.innerHTML = `
+    <div style="background:#161b22;border:1px solid #30363d;border-radius:12px;padding:20px 24px;width:580px;max-width:95vw">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:14px">
+        <div>
+          <div style="font-size:16px;font-weight:700;color:#e6edf3">${mkt}</div>
+          <div style="font-size:11px;color:#8b949e;margin-top:2px">${city} · Warehouse · INR/sqft/month</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:12px">
+          ${cagr?`<span style="font-size:12px;font-weight:600;color:${cagrCol}">${trendLabel}</span>`:''}
+          <button onclick="document.getElementById('mkt-chart-modal').remove()"
+            style="background:#21262d;border:1px solid #30363d;border-radius:6px;padding:4px 10px;color:#8b949e;cursor:pointer;font-size:12px">✕</button>
+        </div>
+      </div>
+
+      <!-- Legend -->
+      <div style="display:flex;gap:16px;margin-bottom:10px">
+        <div style="display:flex;align-items:center;gap:5px">
+          <div style="width:20px;height:2.5px;background:#58a6ff;border-radius:2px"></div>
+          <span style="font-size:10px;color:#8b949e">Knight Frank</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:5px">
+          <div style="width:20px;height:2.5px;background:#39d353;border-radius:2px;border-top:1px dashed #39d353"></div>
+          <span style="font-size:10px;color:#8b949e">${colLabel}</span>
+        </div>
+      </div>
+
+      <!-- Chart -->
+      <div style="background:#0d1117;border-radius:8px;padding:10px 6px 4px">${svg}</div>
+
+      <!-- Stats row -->
+      <div style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap">
+        ${firstKF?`<div style="background:#21262d;border-radius:6px;padding:6px 12px"><div style="font-size:9px;color:#6e7681;text-transform:uppercase;margin-bottom:1px">KF Start (H1'23)</div><div style="font-size:13px;font-weight:700;color:#58a6ff">₹${Math.round(firstKF)}</div></div>`:''}
+        ${lastKF?`<div style="background:#21262d;border-radius:6px;padding:6px 12px"><div style="font-size:9px;color:#6e7681;text-transform:uppercase;margin-bottom:1px">KF Latest (H2'25)</div><div style="font-size:13px;font-weight:700;color:#58a6ff">₹${Math.round(lastKF)}</div></div>`:''}
+        ${colPts.filter(Boolean).length?`<div style="background:#21262d;border-radius:6px;padding:6px 12px"><div style="font-size:9px;color:#6e7681;text-transform:uppercase;margin-bottom:1px">Colliers Latest</div><div style="font-size:13px;font-weight:700;color:#39d353">₹${Math.round(colPts.filter(Boolean).slice(-1)[0].v)}</div></div>`:''}
+        ${firstKF&&lastKF?`<div style="background:#21262d;border-radius:6px;padding:6px 12px"><div style="font-size:9px;color:#6e7681;text-transform:uppercase;margin-bottom:1px">Absolute Change</div><div style="font-size:13px;font-weight:700;color:${lastKF>=firstKF?'#39d353':'#f85149'}">${lastKF>=firstKF?'+':''}₹${Math.round(lastKF-firstKF)}</div></div>`:''}
+      </div>
+
+      <div style="margin-top:10px;font-size:9px;color:#30363d;text-align:right">Click outside to close</div>
+    </div>`;
+
+  document.body.appendChild(modal);
+}
+
+</script>
+</body>
+</html>
